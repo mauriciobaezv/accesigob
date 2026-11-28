@@ -1,0 +1,7 @@
+flask>=3.0,<4
+gunicorn>=22,<24
+requests>=2.32,<3
+azure-storage-blob>=12.20,<13
+azure-cosmos>=4.7,<5
+pydantic>=2.7,<3
+azure-data-tables>=12.5,<13

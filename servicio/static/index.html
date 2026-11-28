@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AccesiGob: trámites municipales que se entienden y se escuchan</title>
+  <meta name="description" content="Maqueta de portal municipal accesible: convierte PDF escaneados, carteles e instrucciones jurídicas en lenguaje claro y audio para personas con discapacidad visual.">
+  <meta name="theme-color" content="#13213A">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AccesiGob: trámites que se entienden a la primera">
+  <meta property="og:description" content="PDF escaneados, carteles y reglamentos convertidos en lenguaje claro y audio. Proyecto final de Infraestructura en la Nube, UNAM FES Acatlán.">
+  <meta property="og:locale" content="es_MX">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F5C400'/%3E%3Ccircle cx='11' cy='9' r='3' fill='%2313213A'/%3E%3Ccircle cx='21' cy='9' r='3' fill='%2313213A'/%3E%3Ccircle cx='11' cy='16' r='3' fill='%2313213A'/%3E%3Ccircle cx='21' cy='16' r='3' fill='%2313213A'/%3E%3Ccircle cx='11' cy='23' r='2.2' fill='none' stroke='%2313213A' stroke-width='1.2'/%3E%3Ccircle cx='21' cy='23' r='2.2' fill='none' stroke='%2313213A' stroke-width='1.2'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Atkinson Hyperlegible: tipografía diseñada por el Braille Institute para personas con baja visión -->
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;0,800;1,400&family=Atkinson+Hyperlegible+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Aplica las preferencias guardadas antes de pintar la página (evita parpadeos) -->
+  <script>
+    (function () {
+      var d = document.documentElement, p = {};
+      d.classList.add('js');
+      try { p = JSON.parse(localStorage.getItem('accesigob:prefs')) || {}; } catch (e) {}
+      var dark = p.theme ? p.theme === 'dark'
+        : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      d.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (p.contrast) d.setAttribute('data-contrast', 'high');
+      if (p.scale) d.style.setProperty('--scale', p.scale / 100);
+    })();
+  </script>
+
+  <style>
+    /* ==========================================================
+       TOKENS
+       Amarillo = todo lo que tiene que ver con voz y lectura
+       Azul verdoso = contenido ya accesible
+       Naranja      = contenido original con barreras
+       (pareja que se distingue con los tipos comunes de daltonismo)
+       ========================================================== */
+    :root {
+      --bg: #F4F6F5;
+      --surface: #FFFFFF;
+      --surface-2: #E6EBE9;
+      --ink: #13213A;
+      --ink-2: #33415A;
+      --muted: #434F64;        /* 7.6:1 sobre el fondo (AAA) */
+      --line: #7A8684;         /* bordes de controles, 3.5:1 */
+      --hair: #C9D1CF;         /* separadores decorativos */
+      --line-strong: #13213A;
+      --tactile: #F5C400;
+      --tactile-deep: #D9A900;
+      --tactile-ink: #13213A;
+      --go: #005F73;           /* «ya es accesible»: azul verdoso, 6.7:1 */
+      --go-soft: #D9EEF1;
+      --stop: #9C3D00;         /* «tiene barreras»: naranja quemado, 6.3:1 */
+      --stop-soft: #FCE8DA;
+      --focus: #1A56DB;
+      --paper: #FBF8EF;
+      --paper-ink: #2B2822;
+      --bar-bg: #13213A;
+      --bar-ink: #FFFFFF;
+      --bar-line: rgba(255, 255, 255, .3);
+
+      --r-xs: 6px;
+      --r-m: 14px;
+      --r-l: 22px;
+      --pill: 999px;
+
+      --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
+      --wrap: 1180px;
+      --scale: 1;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0D1524;
+      --surface: #142036;
+      --surface-2: #1A2741;
+      --ink: #EEF2F7;
+      --ink-2: #CAD3E1;
+      --muted: #9DABC1;
+      --line: #66789A;
+      --hair: #2C3B57;
+      --line-strong: #EEF2F7;
+      --go: #6CCFDD;
+      --go-soft: #0E2E36;
+      --stop: #FFB07A;
+      --stop-soft: #3A2414;
+      --focus: #8DB0FF;
+      --bar-bg: #070C16;
+      color-scheme: dark;
+    }
+
+    /* Alto contraste: amarillo intenso sobre negro puro en TODO */
+    :root[data-contrast="high"] {
+      --bg: #000; --surface: #000; --surface-2: #000;
+      --ink: #FFE600; --ink-2: #FFE600; --muted: #FFE600;
+      --line: #FFE600; --line-strong: #FFE600; --hair: #FFE600;
+      --tactile: #FFE600; --tactile-deep: #FFE600; --tactile-ink: #000;
+      --go: #FFE600; --go-soft: #000; --stop: #FFE600; --stop-soft: #000;
+      --focus: #00FFFF;
+      --paper: #000; --paper-ink: #FFE600;
+      --bar-bg: #000; --bar-ink: #FFE600; --bar-line: #FFE600;
+      color-scheme: dark;
+    }
+
+    /* ==========================================================
+       BASE
+       ========================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: calc(100% * var(--scale)); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      text-rendering: optimizeLegibility;
+    }
+    h1, h2, h3, h4 { margin: 0; line-height: 1.12; letter-spacing: -.015em; font-weight: 800; }
+    p { margin: 0; }
+    a { color: inherit; text-underline-offset: .2em; }
+    img, svg { display: block; }
+    code { font-family: var(--font-mono); font-size: .9em; }
+    strong { font-weight: 800; }
+
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+    .wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
+    .visually-hidden {
+      position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .icon { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .skip {
+      position: absolute; left: 1rem; top: -10rem; z-index: 100;
+      background: var(--tactile); color: var(--tactile-ink);
+      padding: .9rem 1.2rem; border-radius: var(--r-xs); font-weight: 800; text-decoration: none;
+    }
+    .skip:focus { top: 1rem; }
+
+    /* Botones */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+      min-height: 48px; padding: .6rem 1.35rem;
+      border: 2px solid transparent; border-radius: var(--pill);
+      font: inherit; font-weight: 800; line-height: 1.2; text-decoration: none;
+      cursor: pointer; transition: background-color .15s, color .15s, transform .12s, border-color .15s;
+    }
+    .btn:active { transform: translateY(1px) scale(.99); }
+    .btn-main { background: var(--ink); color: var(--bg); }
+    .btn-main:hover { background: var(--ink-2); }
+    .btn-voice { background: var(--tactile); color: var(--tactile-ink); border-color: var(--tactile); }
+    .btn-voice:hover { background: var(--tactile-deep); border-color: var(--tactile-deep); }
+    .btn-line { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+    .btn-line:hover { background: var(--surface-2); }
+    .btn-small { min-height: 44px; padding: .45rem 1rem; font-size: .95rem; }
+
+    /* Ondas de audio dentro de los botones de voz */
+    .bars { display: inline-flex; align-items: center; gap: 2px; height: 1.1rem; }
+    .bars i { width: 3px; height: 5px; border-radius: 2px; background: currentColor; }
+    .is-speaking .bars i { animation: bar .8s ease-in-out infinite; }
+    .is-speaking .bars i:nth-child(2) { animation-delay: .12s; }
+    .is-speaking .bars i:nth-child(3) { animation-delay: .24s; }
+    .is-speaking .bars i:nth-child(4) { animation-delay: .36s; }
+    @keyframes bar { 0%, 100% { height: 5px; } 50% { height: 17px; } }
+
+    /* ==========================================================
+       BARRA DE HERRAMIENTAS DE LECTURA
+       ========================================================== */
+    .a11y-bar { position: sticky; top: 0; z-index: 50; background: var(--bar-bg); color: var(--bar-ink); border-bottom: 1px solid var(--bar-line); }
+    .a11y-bar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-block: .45rem; }
+    .a11y-bar__title { font-size: .92rem; font-weight: 700; }
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    .tool {
+      display: inline-flex; align-items: center; gap: .45rem;
+      min-height: 44px; padding: 0 .85rem;
+      background: transparent; color: inherit;
+      border: 1px solid var(--bar-line); border-radius: var(--pill);
+      font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer;
+      transition: background-color .15s, color .15s;
+    }
+    .tool:hover { background: rgba(255, 255, 255, .1); }
+    .tool[aria-pressed="true"] { background: var(--bar-ink); color: var(--bar-bg); }
+    .tool--voice { background: var(--tactile); color: var(--tactile-ink); border-color: var(--tactile); }
+    .tool--voice:hover { background: var(--tactile-deep); }
+    .tool--stop { background: #C4261B; border-color: #C4261B; color: #fff; }
+    .tool--stop:hover { background: #A31F16; }
+    .tool[hidden] { display: none; }
+    .tool-group { display: inline-flex; align-items: center; border: 1px solid var(--bar-line); border-radius: var(--pill); }
+    .tool-group .tool { border: 0; min-width: 44px; justify-content: center; padding: 0 .7rem; }
+    .tool-group output { min-width: 3.4rem; text-align: center; font-size: .88rem; font-variant-numeric: tabular-nums; }
+
+    .voice { position: relative; }
+    .voice > summary { list-style: none; }
+    .voice > summary::-webkit-details-marker { display: none; }
+    .voice__panel {
+      position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5;
+      width: min(20rem, 90vw); display: grid; gap: .9rem; padding: 1.1rem;
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line-strong); border-radius: var(--r-m);
+    }
+    .field { display: grid; gap: .3rem; font-size: .95rem; font-weight: 700; }
+    .field select {
+      min-height: 44px; width: 100%; padding: 0 .7rem;
+      font: inherit; font-weight: 400; color: var(--ink); background: var(--bg);
+      border: 2px solid var(--line); border-radius: var(--r-xs);
+    }
+    .voice__note { font-size: .85rem; color: var(--muted); font-weight: 400; }
+
+    /* ==========================================================
+       ENCABEZADO
+       ========================================================== */
+    .site-header { border-bottom: 1px solid var(--hair); background: var(--surface); }
+    .site-header__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.1rem; }
+    .brand { display: flex; align-items: center; gap: .8rem; text-decoration: none; }
+    .brand__mark { width: 44px; height: 44px; }
+    .brand__mark .sq { fill: var(--tactile); }
+    .brand__mark .on { fill: var(--tactile-ink); }
+    .brand__mark .off { fill: none; stroke: var(--tactile-ink); stroke-width: 1.3; }
+    .brand__name { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+    .brand__sub { display: block; font-size: .9rem; color: var(--muted); font-weight: 400; margin-top: .2rem; letter-spacing: 0; }
+    .site-nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; margin: 0; padding: 0; }
+    .site-nav a { display: inline-block; padding: .55rem 0; font-weight: 700; text-decoration: none; color: var(--ink-2); border-bottom: 3px solid transparent; }
+    .site-nav a:hover { color: var(--ink); border-bottom-color: var(--tactile); }
+
+    /* ==========================================================
+       HERO
+       ========================================================== */
+    .hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2.5rem, 5vw, 4rem); }
+    .hero h1 { font-size: clamp(2.4rem, 5.6vw, 4.35rem); letter-spacing: -.03em; line-height: 1.02; max-width: 15ch; }
+    .hero__lead { font-size: clamp(1.1rem, 1.6vw, 1.25rem); color: var(--ink-2); max-width: 34rem; margin-top: 1.4rem; }
+    .hero__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+    .hero__note { margin-top: 1.25rem; font-size: .92rem; color: var(--muted); }
+
+    /* Frase en braille dibujada con CSS (decorativa) */
+    .braille { margin-top: 1.6rem; }
+    .braille__cells { display: flex; flex-wrap: wrap; gap: .55rem .42rem; }
+    .b-cell { display: grid; grid-template-columns: repeat(2, .5rem); grid-template-rows: repeat(3, .5rem); gap: .2rem; grid-auto-flow: column; }
+    .b-space { width: .85rem; }
+    .b-dot { border-radius: 50%; background: var(--hair); transform: scale(.45); }
+    .b-dot.on { background: var(--ink); transform: scale(1); }
+    .js .braille.is-animating .b-dot.on { animation: dotIn .35s cubic-bezier(.3, 1.6, .6, 1) both; animation-delay: calc(var(--c) * 45ms); }
+    @keyframes dotIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .braille__caption { margin-top: .7rem; font-size: .88rem; color: var(--muted); }
+
+    /* Ejemplo antes / ahora */
+    .demo { display: grid; gap: 0; }
+    .demo__label { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; font-weight: 800; margin-bottom: .6rem; }
+    .demo__label::before { content: ""; width: .65rem; height: .65rem; border-radius: 50%; background: currentColor; }
+    .demo__before {
+      position: relative; overflow: hidden;
+      background: var(--paper); color: var(--paper-ink);
+      border: 1px solid var(--line); border-radius: var(--r-xs);
+      padding: 1.25rem 1.35rem 2.6rem;
+      font-family: Georgia, "Times New Roman", serif; font-size: .8rem; line-height: 1.55; letter-spacing: .02em;
+      transform: rotate(-1.6deg);
+    }
+    .demo__before .demo__label { font-family: var(--font); color: #9C3D00; letter-spacing: 0; }
+    .demo__before::after {
+      content: ""; position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .025) 3px 4px);
+      pointer-events: none;
+    }
+    .demo__after {
+      position: relative; margin: -1.6rem 0 0 clamp(1rem, 4vw, 2.5rem);
+      background: var(--surface); border: 3px solid var(--go); border-radius: var(--r-l);
+      padding: 1.25rem 1.4rem 1.35rem;
+    }
+    .demo__after .demo__label { color: var(--go); }
+    .demo__after p.demo__clear { font-size: 1.35rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+    .demo__after .btn { margin-top: 1rem; }
+
+    /* Franja táctil: la guía podotáctil de las banquetas */
+    .tactile {
+      height: 2.4rem;
+      background-color: var(--tactile);
+      background-image: radial-gradient(circle at center, var(--tactile-deep) 0 .34rem, transparent .36rem);
+      background-size: 1.6rem 1.6rem;
+      background-position: .8rem .4rem;
+      border-block: 2px solid var(--tactile-deep);
+    }
+
+    /* Cifras */
+    .impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+    .impact > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: .35rem; padding: 1.75rem 1.5rem 1.5rem; border-left: 1px solid var(--hair); }
+    .impact > div:first-child { border-left: 0; padding-left: 0; }
+    .impact dt { color: var(--ink-2); max-width: 22ch; }
+    .impact dd { margin: 0; font-size: clamp(2.1rem, 4.6vw, 3.3rem); font-weight: 800; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .impact__arrow { font-weight: 400; color: var(--muted); padding-inline: .15em; }
+    .impact-note { font-size: .88rem; color: var(--muted); padding-bottom: 1.5rem; }
+
+    /* ==========================================================
+       SECCIONES
+       ========================================================== */
+    .section { padding-block: clamp(3.5rem, 7vw, 6rem); }
+    .section--band { background: var(--surface-2); border-block: 1px solid var(--hair); }
+    .section-head { max-width: 46rem; margin-bottom: 2.25rem; }
+    .section-head h2 { font-size: clamp(1.9rem, 3.8vw, 2.75rem); letter-spacing: -.025em; }
+    .section-head p { margin-top: .8rem; color: var(--ink-2); font-size: 1.12rem; }
+
+    .js .reveal { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+    .js .reveal.is-in { opacity: 1; transform: none; }
+
+    /* ==========================================================
+       TRÁMITES
+       ========================================================== */
+    .tramites { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 1.75rem; align-items: start; }
+    .s-tabs { display: grid; gap: .4rem; }
+    .s-tab {
+      position: relative; display: block; width: 100%; text-align: left;
+      padding: 1rem 1rem 1rem 1.6rem; min-height: 44px;
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line); border-radius: var(--r-m);
+      font: inherit; cursor: pointer; transition: background-color .15s, border-color .15s;
+    }
+    .s-tab::before {
+      content: ""; position: absolute; left: .55rem; top: 1rem; bottom: 1rem; width: .4rem; border-radius: 3px;
+      background: var(--hair);
+    }
+    .s-tab:hover { border-color: var(--line-strong); }
+    .s-tab[aria-selected="true"] { background: var(--surface); border-color: var(--line-strong); }
+    .s-tab[aria-selected="true"]::before {
+      background: repeating-linear-gradient(to bottom, var(--tactile) 0 5px, var(--tactile-deep) 5px 7px);
+    }
+    .s-tab__title { display: block; font-weight: 800; font-size: 1.05rem; line-height: 1.3; }
+    .s-tab__desc { display: block; margin-top: .2rem; font-size: .93rem; color: var(--muted); }
+
+    .s-panel { background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--r-l); overflow: hidden; }
+    .s-panel__top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.5rem 1.75rem 1.25rem; }
+    .s-panel__tech { font-size: .92rem; color: var(--muted); margin-bottom: .3rem; }
+    .s-panel__top h3 { font-size: clamp(1.4rem, 2.4vw, 1.75rem); letter-spacing: -.02em; }
+
+    .v-tabs { display: flex; gap: .25rem; padding-inline: 1.25rem; border-bottom: 1px solid var(--hair); overflow-x: auto; scrollbar-width: thin; }
+    .v-tab {
+      flex: none; padding: .85rem .85rem .8rem; min-height: 48px;
+      background: none; border: 0; border-bottom: 4px solid transparent; margin-bottom: -1px;
+      font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap;
+    }
+    .v-tab:hover { color: var(--ink); }
+    .v-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+    .v-tab__dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .45rem; vertical-align: .05em; }
+    .v-tab__dot--stop { background: var(--stop); }
+    .v-tab__dot--ai { background: var(--muted); }
+    .v-tab__dot--go { background: var(--go); }
+    .v-tab__dot--cmp { background: linear-gradient(90deg, var(--stop) 50%, var(--go) 50%); }
+
+    .v-panel { padding: 1.75rem; min-height: 19rem; }
+    .v-panel:focus-visible { outline-offset: -4px; }
+
+    .transcript { padding: 1.25rem 1.75rem 1.5rem; border-top: 1px dashed var(--hair); background: var(--bg); }
+    .transcript h4 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; letter-spacing: 0; margin-bottom: .45rem; }
+    .transcript__text { color: var(--ink-2); max-width: 70ch; }
+    .w { border-radius: 3px; transition: background-color .1s; }
+    .w.is-now { background: var(--tactile); color: var(--tactile-ink); box-shadow: 0 0 0 2px var(--tactile); }
+
+    /* Documento original escaneado */
+    .file-tag { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: .92rem; color: var(--muted); }
+    .file-tag__ext { font-family: var(--font-mono); font-weight: 700; font-size: .78rem; padding: .1rem .45rem; border-radius: var(--r-xs); background: var(--stop-soft); color: var(--stop); }
+    .file-tag__name { font-family: var(--font-mono); color: var(--ink-2); }
+    .scan {
+      position: relative; max-width: 40rem;
+      background: var(--paper); color: var(--paper-ink);
+      border: 1px solid var(--line); border-radius: 3px;
+      padding: 1.5rem 1.6rem 2.2rem;
+      font-family: Georgia, "Times New Roman", serif; font-size: .9rem; line-height: 1.6; letter-spacing: .02em;
+      transform: rotate(-.5deg);
+    }
+    .scan__head { text-align: center; font-weight: 700; margin-bottom: .9rem; }
+    .stamp {
+      position: absolute; right: 1.2rem; bottom: .9rem;
+      padding: .3rem .65rem; border: 3px double #A33A1E; border-radius: 6px;
+      color: #A33A1E; font-family: var(--font-mono); font-size: .72rem; line-height: 1.25; text-align: center;
+      transform: rotate(-11deg); opacity: .8;
+    }
+    .sr-says { margin-top: 1.25rem; max-width: 40rem; padding: .85rem 1.1rem; border-left: 4px solid var(--stop); background: var(--stop-soft); border-radius: 0 var(--r-xs) var(--r-xs) 0; }
+
+    /* Cartel (imagen simulada) */
+    .poster {
+      width: min(100%, 20rem); aspect-ratio: 4 / 5; padding: 1.2rem;
+      display: flex; flex-direction: column; gap: .5rem;
+      background: #0E6B4E; color: #fff; border-radius: 4px; position: relative; overflow: hidden;
+      font-weight: 800; letter-spacing: -.01em;
+    }
+    .poster::after { content: ""; position: absolute; width: 11rem; height: 11rem; right: -3.5rem; bottom: -3.5rem; border-radius: 50%; background: #F5C400; }
+    .poster__band { align-self: flex-start; background: #fff; color: #0E6B4E; padding: .2rem .6rem; font-size: .8rem; border-radius: 3px; }
+    .poster__big { font-size: 2.4rem; line-height: 1; margin-top: .4rem; }
+    .poster__mid { font-size: 1.05rem; }
+    .poster__dates { display: flex; gap: .5rem; margin-top: auto; position: relative; z-index: 1; }
+    .poster__dates span { background: #13213A; padding: .35rem .55rem; border-radius: 3px; font-size: .95rem; }
+    .poster__small { font-size: .82rem; font-weight: 700; position: relative; z-index: 1; color: #13213A; background: #F5C400; align-self: flex-start; padding: .15rem .4rem; }
+
+    /* Salida de la IA */
+    .ai-note { font-size: .95rem; color: var(--muted); margin-bottom: 1rem; }
+    .ai-sheet { position: relative; overflow: hidden; border: 2px solid var(--line); border-radius: var(--r-m); background: var(--bg); }
+    .ai-scan { position: absolute; left: 0; right: 0; top: -3rem; height: 3rem; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--tactile) 55%, transparent), transparent); }
+    .js .ai-scan { animation: scan 1.3s ease-in-out .1s 1 both; }
+    @keyframes scan { from { top: -3rem; opacity: 1; } to { top: 100%; opacity: .2; } }
+    .ai-fields { margin: 0; padding: .35rem 1.35rem; }
+    .ai-row { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.25rem; padding: .85rem 0; border-bottom: 1px dashed var(--hair); }
+    .ai-row:last-child { border-bottom: 0; }
+    .ai-row dt { font-weight: 700; color: var(--muted); }
+    .ai-row dd { margin: 0; }
+    .js .ai-row { animation: rowIn .4s ease-out both; animation-delay: calc(var(--i) * 160ms + 250ms); }
+    @keyframes rowIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+    /* Versión clara */
+    .clear__lead { font-size: clamp(1.3rem, 2.2vw, 1.55rem); font-weight: 700; line-height: 1.32; letter-spacing: -.015em; max-width: 34ch; margin-bottom: 1.5rem; }
+    .clear__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+    .clear__box { padding: 1.15rem 1.3rem; border-radius: var(--r-m); background: var(--go-soft); }
+    .clear__box--plain { background: var(--bg); border: 1px solid var(--line); }
+    .clear__box h4 { font-size: 1.05rem; letter-spacing: 0; margin-bottom: .45rem; }
+    .clear__box ul { margin: 0; padding-left: 1.2rem; }
+    .clear__box li + li { margin-top: .3rem; }
+    .clear__foot { margin-top: 1.25rem; color: var(--ink-2); }
+    .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .8rem 1.5rem; margin: 0; padding: 1.25rem 1.35rem; background: var(--go-soft); border-radius: var(--r-m); }
+    .facts dt { font-weight: 800; }
+    .facts dd { margin: 0; }
+    .steps-clear { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; counter-reset: paso; }
+    .steps-clear li { counter-increment: paso; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 1rem; align-items: start; padding: 1rem 1.15rem; background: var(--go-soft); border-radius: var(--r-m); }
+    .steps-clear li::before { content: counter(paso); display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--go); color: var(--surface); font-weight: 800; font-size: 1.15rem; }
+
+    /* Comparador antes / después */
+    .cmp__stage { --pos: 50%; position: relative; display: grid; border: 2px solid var(--line); border-radius: var(--r-m); overflow: hidden; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+    .cmp__layer { grid-area: 1 / 1; position: relative; padding: 3.25rem 1.35rem 1.5rem; }
+    .cmp__after { background: var(--surface); }
+    .cmp__before { background: var(--surface-2); clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+    .cmp__chip { position: absolute; top: .85rem; padding: .2rem .7rem; border-radius: var(--pill); font-size: .88rem; font-weight: 800; }
+    .cmp__before .cmp__chip { left: .85rem; background: var(--stop); color: var(--surface); }
+    .cmp__after .cmp__chip { right: .85rem; background: var(--go); color: var(--surface); }
+    .cmp__handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 4px; margin-left: -2px; background: var(--ink); pointer-events: none; }
+    .cmp__handle::after {
+      content: ""; position: absolute; top: 50%; left: 50%; width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem;
+      border-radius: 50%; background: var(--tactile); border: 3px solid var(--ink);
+    }
+    .cmp__control { display: grid; gap: .4rem; margin-top: 1.1rem; font-weight: 700; }
+    .cmp__control input { width: 100%; height: 44px; accent-color: var(--ink); cursor: pointer; }
+    .cmp__stage .scan { transform: none; }
+    .cmp__stage .poster { width: min(100%, 15rem); }
+
+    /* ==========================================================
+       CARGA Y RECORRIDO EN LA NUBE
+       ========================================================== */
+    .upload-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem; align-items: start; }
+    .dropzone {
+      display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center;
+      padding: 2.5rem 1.5rem; cursor: pointer;
+      background: var(--surface); border: 3px dashed var(--muted); border-radius: var(--r-l);
+      transition: background-color .2s, border-color .2s, transform .2s;
+    }
+    .dropzone:hover { border-color: var(--ink); }
+    .dropzone.is-over { border-color: var(--go); border-style: solid; background: var(--go-soft); transform: scale(1.015); }
+    #file-input:focus-visible + .dropzone { outline: 3px solid var(--focus); outline-offset: 4px; }
+    .dropzone__icon { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--ink); color: var(--bg); }
+    .dropzone__icon .icon { width: 1.6rem; height: 1.6rem; }
+    .dropzone__title { font-size: 1.2rem; font-weight: 800; }
+    .dropzone__hint { color: var(--muted); font-size: .95rem; }
+    .samples { margin-top: 1.4rem; }
+    .samples > p { color: var(--ink-2); margin-bottom: .6rem; }
+    .samples__list { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .file-card { display: flex; align-items: center; gap: .9rem; margin-top: 1.25rem; padding: .9rem 1.1rem; background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--r-m); }
+    .file-card[hidden] { display: none; }
+    .file-card .icon { width: 1.8rem; height: 1.8rem; }
+    .file-card__name { font-weight: 800; word-break: break-all; }
+    .file-card__meta { font-size: .92rem; color: var(--muted); }
+    .privacy { margin-top: 1.25rem; font-size: .93rem; color: var(--muted); }
+
+    .pipeline { background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--r-l); padding: 1.5rem 1.6rem 1.6rem; }
+    .pipeline__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1.25rem; }
+    .pipeline__head h3 { font-size: 1.35rem; letter-spacing: -.015em; }
+    .pl-meta { display: flex; align-items: center; gap: .75rem; }
+    .pl-status { padding: .25rem .8rem; border-radius: var(--pill); font-size: .92rem; font-weight: 800; background: var(--surface-2); color: var(--ink-2); }
+    .pl-status[data-state="running"] { background: var(--tactile); color: var(--tactile-ink); }
+    .pl-status[data-state="done"] { background: var(--go-soft); color: var(--go); }
+    .pl-clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .95rem; min-width: 4.5ch; text-align: right; }
+
+    .pl-steps { --progress: 0; position: relative; list-style: none; margin: 0; padding: 0; }
+    .pl-steps::before, .pl-steps::after { content: ""; position: absolute; left: 1rem; width: 4px; margin-left: -2px; top: 1.4rem; border-radius: 2px; }
+    .pl-steps::before { bottom: 1.4rem; background: var(--line); }
+    .pl-steps::after { height: calc((100% - 2.8rem) * var(--progress)); background: var(--go); transition: height .45s ease; }
+    .step { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .55rem 0; }
+    .step__dot { position: relative; z-index: 1; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--surface); border: 3px solid var(--line); color: var(--surface); }
+    .step__dot .icon { width: 1rem; height: 1rem; stroke-width: 3; opacity: 0; }
+    .step[data-state="running"] .step__dot { border-color: var(--ink); border-right-color: transparent; animation: spin .8s linear infinite; }
+    .step[data-state="done"] .step__dot { background: var(--go); border-color: var(--go); }
+    .step[data-state="done"] .step__dot .icon { opacity: 1; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .step__name { font-weight: 800; }
+    .step__what { font-size: .93rem; color: var(--muted); }
+    .step__meta { text-align: right; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .step[data-state="running"] .step__meta { color: var(--ink); font-weight: 700; }
+    .step[data-state="done"] .step__meta { color: var(--go); font-weight: 700; }
+
+    .pl-mode { padding: .25rem .8rem; border-radius: var(--pill); font-size: .92rem; font-weight: 800; border: 2px solid var(--line); color: var(--ink-2); }
+    .pl-mode[data-mode="real"] { border-color: var(--go); color: var(--go); }
+    .step[data-state="error"] .step__dot { border-color: var(--stop); background: var(--stop-soft); }
+    .step[data-state="error"] .step__meta { color: var(--stop); font-weight: 800; }
+    .code-field { margin-top: 1.25rem; max-width: 22rem; }
+    .field input { min-height: 44px; width: 100%; padding: 0 .7rem; font: inherit; font-weight: 400; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-xs); }
+    .pl-result h4 { font-size: 1rem; letter-spacing: 0; margin: 1.1rem 0 .4rem; }
+    .pl-result .clear__lead { font-size: 1.2rem; margin: .6rem 0 1rem; }
+    .pl-result ul { margin: 0; padding-left: 1.2rem; }
+    .pl-result .facts { background: var(--surface); }
+    .pl-result .steps-clear li { background: var(--surface); }
+    .pl-draft { font-weight: 700; color: var(--ink-2); }
+    .pl-leg { margin-top: 1rem; }
+    .pl-transcript { margin-top: .9rem; color: var(--ink-2); }
+    .pl-error { margin-top: 1.4rem; padding: 1rem 1.2rem; border-radius: var(--r-m); background: var(--stop-soft); border: 2px solid var(--stop); font-weight: 700; }
+    .pl-error[hidden] { display: none; }
+    .recent { margin-top: 2.5rem; }
+    .recent[hidden] { display: none; }
+    .recent__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+    .recent__head h3 { font-size: 1.3rem; letter-spacing: -.01em; }
+    .recent__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+    .recent__item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.1rem; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r-m); }
+    .recent__title { font-weight: 800; }
+    .recent__meta { font-size: .93rem; color: var(--muted); }
+    .transcript__src { font-size: .9rem; color: var(--muted); margin: -.2rem 0 .5rem; }
+    .pl-result { margin-top: 1.4rem; padding: 1.2rem 1.35rem; border-radius: var(--r-m); background: var(--go-soft); border: 2px solid var(--go); }
+    .pl-result[hidden] { display: none; }
+    .pl-result__title { font-weight: 800; font-size: 1.1rem; color: var(--go); }
+    .pl-result p + p { margin-top: .4rem; }
+    .pl-result .btn { margin-top: 1rem; }
+
+    /* ==========================================================
+       CÓMO FUNCIONA
+       ========================================================== */
+    .flow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 1.5rem; }
+    .f-node {
+      position: relative; display: flex; flex-direction: column; gap: .35rem; min-height: 8.5rem;
+      padding: 1rem .95rem; text-align: left;
+      background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: var(--r-m);
+      font: inherit; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s, transform .15s;
+    }
+    .f-node:hover { border-color: var(--ink); }
+    .f-node:not(:last-child)::after {
+      content: ""; position: absolute; top: 50%; right: calc(-1.1rem - 2px); width: 1.1rem; height: 3px; margin-top: -1.5px; background: var(--line);
+    }
+    .f-node[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); transform: translateY(-3px); }
+    .f-node__n { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 2px solid currentColor; font-weight: 800; font-size: .9rem; }
+    .f-node__name { font-weight: 800; line-height: 1.25; }
+    .f-node__role { margin-top: auto; font-size: .95rem; }
+    .f-panel { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; padding: 1.75rem; background: var(--surface); border: 2px solid var(--line-strong); border-radius: var(--r-l); }
+    .f-panel h3 { font-size: 1.5rem; letter-spacing: -.02em; margin-bottom: .6rem; }
+    .f-panel p { color: var(--ink-2); }
+    .f-panel dl { margin: 0; display: grid; gap: .9rem; }
+    .f-panel dt { font-weight: 800; }
+    .f-panel dd { margin: .1rem 0 0; color: var(--ink-2); }
+
+    /* ==========================================================
+       AYUDA
+       ========================================================== */
+    .help-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; }
+    .help-grid h3 { font-size: 1.3rem; letter-spacing: -.01em; margin-bottom: 1rem; }
+    .keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .75rem 1.25rem; margin: 0; align-items: baseline; }
+    .keys dd { margin: 0; color: var(--ink-2); }
+    kbd { display: inline-block; min-width: 1.9rem; padding: .12rem .5rem; text-align: center; font-family: var(--font-mono); font-size: .88rem; font-weight: 700; background: var(--surface); border: 2px solid var(--line-strong); border-bottom-width: 4px; border-radius: var(--r-xs); }
+    .help-note { margin-top: 1rem; font-size: .93rem; color: var(--muted); }
+    .statement p + p { margin-top: .8rem; }
+    .statement p { color: var(--ink-2); }
+
+    /* ==========================================================
+       PIE
+       ========================================================== */
+    .site-footer { background: var(--bar-bg); color: var(--bar-ink); padding-block: 3rem; }
+    .site-footer__inner { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; }
+    .site-footer p { color: color-mix(in srgb, var(--bar-ink) 80%, var(--bar-bg)); }
+    .site-footer p + p { margin-top: .5rem; }
+    .site-footer strong { color: var(--bar-ink); font-size: 1.15rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 1.25rem; z-index: 80;
+      max-width: min(32rem, calc(100% - 2rem)); padding: .9rem 1.25rem;
+      background: var(--ink); color: var(--bg); border-radius: var(--r-m); font-weight: 700;
+      transform: translate(-50%, calc(100% + 2rem)); opacity: 0; pointer-events: none;
+      transition: transform .3s ease, opacity .3s ease;
+    }
+    .toast.is-on { transform: translate(-50%, 0); opacity: 1; }
+
+    /* ==========================================================
+       ALTO CONTRASTE: ajustes que los tokens no cubren solos
+       ========================================================== */
+    [data-contrast="high"] .demo__before,
+    [data-contrast="high"] .scan,
+    [data-contrast="high"] .poster,
+    [data-contrast="high"] .poster *,
+    [data-contrast="high"] .stamp { background: #000 !important; color: #FFE600 !important; border-color: #FFE600 !important; }
+    [data-contrast="high"] .demo__before,
+    [data-contrast="high"] .scan,
+    [data-contrast="high"] .poster,
+    [data-contrast="high"] .s-panel,
+    [data-contrast="high"] .f-node,
+    [data-contrast="high"] .clear__box,
+    [data-contrast="high"] .facts,
+    [data-contrast="high"] .steps-clear li { border: 2px solid #FFE600; }
+    [data-contrast="high"] .poster__band,
+    [data-contrast="high"] .poster__small,
+    [data-contrast="high"] .poster__dates span { border: 1px solid #FFE600; }
+    [data-contrast="high"] .poster::after,
+    [data-contrast="high"] .demo__before::after { display: none; }
+    [data-contrast="high"] .tactile { background-image: radial-gradient(circle at center, #000 0 .34rem, transparent .36rem); }
+    [data-contrast="high"] .tool:hover,
+    [data-contrast="high"] .btn:hover,
+    [data-contrast="high"] .s-tab:hover,
+    [data-contrast="high"] .f-node:hover { background: #FFE600; color: #000; }
+    [data-contrast="high"] .tool--stop { background: #FFE600; color: #000; border-color: #FFE600; }
+    [data-contrast="high"] .btn-line { border-color: #FFE600; }
+    [data-contrast="high"] .s-tab[aria-selected="true"]::before { background: #FFE600; }
+    [data-contrast="high"] .w.is-now { background: #FFE600; color: #000; }
+    [data-contrast="high"] .ai-scan { display: none; }
+    [data-contrast="high"] .b-dot { background: #000; border: 1px solid #FFE600; }
+    [data-contrast="high"] .b-dot.on { background: #FFE600; }
+    [data-contrast="high"] .site-header,
+    [data-contrast="high"] .site-footer,
+    [data-contrast="high"] .a11y-bar { border-bottom: 2px solid #FFE600; }
+    [data-contrast="high"] .site-footer { border-top: 2px solid #FFE600; }
+    [data-contrast="high"] .cmp__handle::after { background: #000; border-color: #FFE600; }
+    [data-contrast="high"] .cmp__before { border-right: 0; }
+
+    /* ==========================================================
+       RESPONSIVO
+       ========================================================== */
+    @media (max-width: 1020px) {
+      .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .f-node:nth-child(3)::after { display: none; }
+    }
+    @media (max-width: 900px) {
+      .hero, .upload-grid, .help-grid, .site-footer__inner, .f-panel { grid-template-columns: 1fr; }
+      .tramites { grid-template-columns: 1fr; }
+      .s-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .s-tab__desc { display: none; }
+    }
+    @media (max-width: 700px) {
+      .a11y-bar { position: static; }
+      .voice__panel { position: static; width: 100%; margin-top: .5rem; }
+      .voice[open] { flex-basis: 100%; }
+      .impact { grid-template-columns: 1fr; }
+      .impact > div { border-left: 0; border-top: 1px solid var(--hair); padding-inline: 0; }
+      .impact > div:first-child { border-top: 0; }
+      .s-tabs { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .f-node::after { display: none; }
+      .ai-row { grid-template-columns: 1fr; gap: .2rem; }
+      .facts { grid-template-columns: 1fr; gap: .2rem; }
+      .facts dd { margin-bottom: .6rem; }
+      .v-panel, .s-panel__top, .transcript { padding-inline: 1.15rem; }
+      .step { grid-template-columns: 2rem minmax(0, 1fr); }
+      .step__meta { grid-column: 2; text-align: left; }
+      .keys { grid-template-columns: 1fr; gap: .2rem; }
+      .keys dd { margin-bottom: .6rem; }
+    }
+
+    /* Movimiento reducido: todo aparece en su sitio, sin animación */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .js .reveal { opacity: 1; transform: none; }
+      .ai-scan { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Iconos reutilizables -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  </svg>
+
+  <a class="skip" href="#contenido">Saltar al contenido principal</a>
+
+  <!-- ===================== HERRAMIENTAS DE LECTURA ===================== -->
+  <div class="a11y-bar" role="region" aria-label="Herramientas de lectura">
+    <div class="wrap a11y-bar__inner">
+      <p class="a11y-bar__title">Ajusta la página a tu manera</p>
+      <div class="tools">
+        <button class="tool" id="btn-contrast" type="button" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-contrast"/></svg>Alto contraste
+        </button>
+        <button class="tool" id="btn-theme" type="button" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Modo oscuro
+        </button>
+        <div class="tool-group" role="group" aria-label="Tamaño de letra">
+          <button class="tool" id="btn-font-dec" type="button" aria-label="Letra más chica">A−</button>
+          <output id="font-size" aria-live="polite" aria-label="Tamaño de letra actual">100%</output>
+          <button class="tool" id="btn-font-inc" type="button" aria-label="Letra más grande">A+</button>
+        </div>
+        <details class="voice" id="voice-menu">
+          <summary class="tool"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>Voz</summary>
+          <div class="voice__panel">
+            <label class="field">Voz que lee
+              <select id="voice-select"><option value="">Voz del sistema</option></select>
+            </label>
+            <label class="field">Velocidad
+              <select id="voice-rate">
+                <option value="0.8">Lenta</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Rápida</option>
+                <option value="1.6">Muy rápida</option>
+              </select>
+            </label>
+            <p class="voice__note">Estas voces dependen de tu navegador. Los audios grabados con Azure AI Speech tienen su propia voz; con ellos solo cambia la velocidad.</p>
+          </div>
+        </details>
+        <button class="tool tool--voice" id="btn-read-page" type="button" aria-keyshortcuts="Alt+L">
+          <svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg>Leer en voz alta
+        </button>
+        <button class="tool tool--stop" id="btn-stop" type="button" hidden aria-keyshortcuts="Escape">
+          <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Detener lectura
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ENCABEZADO ===================== -->
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#contenido">
+        <!-- Monograma: celda braille de la letra «g» -->
+        <svg class="brand__mark" viewBox="0 0 44 44" aria-hidden="true">
+          <rect class="sq" width="44" height="44" rx="10"/>
+          <circle class="on" cx="16" cy="12" r="4"/><circle class="on" cx="28" cy="12" r="4"/>
+          <circle class="on" cx="16" cy="22" r="4"/><circle class="on" cx="28" cy="22" r="4"/>
+          <circle class="off" cx="16" cy="32" r="3"/><circle class="off" cx="28" cy="32" r="3"/>
+        </svg>
+        <span>
+          <span class="brand__name">AccesiGob</span>
+          <span class="brand__sub">Trámites del municipio, en claro y en voz alta</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Principal">
+        <ul>
+          <li><a href="#tramites">Trámites</a></li>
+          <li><a href="#funcionarios">Para funcionarios</a></li>
+          <li><a href="#como-funciona">Cómo funciona</a></li>
+          <li><a href="#ayuda">Ayuda</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+
+    <!-- ===================== HERO ===================== -->
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">Trámites que se entienden a la primera, aunque no los veas.</h1>
+
+        <div class="braille" id="braille" aria-hidden="true" data-text="trámites que se entienden">
+          <div class="braille__cells"></div>
+          <p class="braille__caption">«Trámites que se entienden», escrito en braille.</p>
+        </div>
+
+        <p class="hero__lead">
+          Muchos avisos del municipio se publican como PDF escaneados o como fotos de carteles.
+          Un lector de pantalla no puede leerlos. AccesiGob los convierte en texto claro y en audio,
+          para que hagas tu trámite sin pedirle ayuda a nadie.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn-main" href="#tramites">Ver un trámite de ejemplo</a>
+          <button class="btn btn-voice" type="button" id="btn-welcome">
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            Escuchar la bienvenida
+          </button>
+        </div>
+        <p class="hero__note">Esta es una maqueta académica. El municipio, los trámites y las cifras son de ejemplo.</p>
+      </div>
+
+      <figure class="demo" aria-labelledby="demo-caption">
+        <figcaption id="demo-caption" class="visually-hidden">Ejemplo: el mismo aviso, antes y después de pasar por AccesiGob.</figcaption>
+        <div class="demo__before">
+          <p class="demo__label">Así llega hoy</p>
+          <p>CON FUNDAMENTO EN LO DISPUESTO POR LOS ARTÍCULOS 115 FRACCIÓN IV DE LA CONSTITUCIÓN Y 107 DEL CÓDIGO FINANCIERO MUNICIPAL, SE HACE DEL CONOCIMIENTO DE LOS CONTRIBUYENTES QUE DURANTE EL PRIMER BIMESTRE SE OTORGARÁ UNA BONIFICACIÓN DEL 8% POR ENTERO ANUAL ANTICIPADO…</p>
+        </div>
+        <div class="demo__after">
+          <p class="demo__label">Así lo escuchas</p>
+          <p class="demo__clear">Si pagas tu predial de todo el año en enero o febrero, te descuentan 8%.</p>
+          <button class="btn btn-voice btn-small" type="button" id="btn-demo-listen">
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            Escuchar esta frase
+          </button>
+        </div>
+      </figure>
+    </section>
+
+    <div class="tactile" aria-hidden="true"></div>
+
+    <div class="wrap">
+      <dl class="impact" id="impact">
+        <div><dt>documentos convertidos a lenguaje claro</dt><dd><span data-count="1284">1,284</span></dd></div>
+        <div><dt>horas de audio generadas para trámites y avisos</dt><dd><span data-count="312">312</span></dd></div>
+        <div><dt>legibilidad promedio antes y después, índice Fernández Huerta (100 es lo más fácil)</dt><dd><span data-count="18">18</span><span class="impact__arrow" aria-label="a">→</span><span data-count="71">71</span></dd></div>
+      </dl>
+      <p class="impact-note">Cifras de ejemplo para la maqueta, no son datos reales.</p>
+    </div>
+
+    <!-- ===================== TRÁMITES ===================== -->
+    <section class="section" id="tramites" aria-labelledby="tramites-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2 id="tramites-title">Prueba con un trámite real</h2>
+          <p>Elige un trámite y compara el documento que publica hoy el municipio con lo que entrega AccesiGob. Puedes escuchar cada versión.</p>
+        </div>
+
+        <div class="tramites">
+          <div class="s-tabs" role="tablist" aria-label="Trámites de ejemplo" aria-orientation="vertical" id="scenario-tabs">
+            <button class="s-tab" role="tab" type="button" id="tab-s0" aria-controls="panel-tramite" aria-selected="true" tabindex="0">
+              <span class="s-tab__title">Pago de predial 2026</span>
+              <span class="s-tab__desc">Un PDF escaneado con sello y lenguaje jurídico</span>
+            </button>
+            <button class="s-tab" role="tab" type="button" id="tab-s1" aria-controls="panel-tramite" aria-selected="false" tabindex="-1">
+              <span class="s-tab__title">Jornada de vacunación</span>
+              <span class="s-tab__desc">Un cartel publicado como foto, sin descripción</span>
+            </button>
+            <button class="s-tab" role="tab" type="button" id="tab-s2" aria-controls="panel-tramite" aria-selected="false" tabindex="-1">
+              <span class="s-tab__title">Acta de nacimiento</span>
+              <span class="s-tab__desc">Un reglamento de una sola oración</span>
+            </button>
+          </div>
+
+          <div class="s-panel" id="panel-tramite" role="tabpanel" aria-labelledby="tab-s0">
+            <div class="s-panel__top">
+              <div>
+                <p class="s-panel__tech" id="sc-tech"></p>
+                <h3 id="sc-title"></h3>
+              </div>
+              <button class="btn btn-voice btn-small" type="button" id="btn-listen" aria-keyshortcuts="Alt+L">
+                <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span id="listen-label">Escuchar esta versión</span>
+              </button>
+            </div>
+
+            <div class="v-tabs" role="tablist" aria-label="Versiones del documento" id="view-tabs">
+              <button class="v-tab" role="tab" type="button" id="vt-original" data-view="original" aria-controls="panel-vista" aria-selected="false" tabindex="-1"><span class="v-tab__dot v-tab__dot--stop" aria-hidden="true"></span>Original</button>
+              <button class="v-tab" role="tab" type="button" id="vt-extracted" data-view="extracted" aria-controls="panel-vista" aria-selected="false" tabindex="-1"><span class="v-tab__dot v-tab__dot--ai" aria-hidden="true"></span>Lo que lee la IA</button>
+              <button class="v-tab" role="tab" type="button" id="vt-clear" data-view="clear" aria-controls="panel-vista" aria-selected="true" tabindex="0"><span class="v-tab__dot v-tab__dot--go" aria-hidden="true"></span>Versión clara</button>
+              <button class="v-tab" role="tab" type="button" id="vt-compare" data-view="compare" aria-controls="panel-vista" aria-selected="false" tabindex="-1"><span class="v-tab__dot v-tab__dot--cmp" aria-hidden="true"></span>Comparar</button>
+            </div>
+
+            <div class="v-panel" id="panel-vista" role="tabpanel" aria-labelledby="vt-clear" tabindex="0"></div>
+
+            <section class="transcript" aria-labelledby="transcript-title">
+              <h4 id="transcript-title"><svg class="icon" aria-hidden="true"><use href="#i-speaker"/></svg>Lo que vas a escuchar</h4>
+              <p class="transcript__src" id="voice-source">Voz de tu navegador</p>
+              <p class="transcript__text" id="transcript"></p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FUNCIONARIOS ===================== -->
+    <section class="section section--band" id="funcionarios" aria-labelledby="up-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2 id="up-title">Sube un documento y míralo volverse accesible</h2>
+          <p>Así lo vive una persona del municipio: sube el archivo tal como lo tiene, y la plataforma hace el resto en la nube, sin que nadie tenga que capturarlo a mano.</p>
+        </div>
+
+        <div class="upload-grid">
+          <div>
+            <input type="file" id="file-input" class="visually-hidden" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="drop-hint privacy-note">
+            <label for="file-input" class="dropzone" id="dropzone">
+              <span class="dropzone__icon" aria-hidden="true"><svg class="icon"><use href="#i-upload"/></svg></span>
+              <span class="dropzone__title">Arrastra aquí un PDF o una imagen</span>
+              <span class="dropzone__hint" id="drop-hint">o haz clic para elegirlo. PDF, JPG o PNG de hasta 25 MB.</span>
+            </label>
+
+            <div class="samples">
+              <p>¿No tienes uno a la mano? Usa un archivo de ejemplo:</p>
+              <div class="samples__list">
+                <button class="btn btn-line btn-small" type="button" data-sample="becas">Convocatoria de becas (PDF)</button>
+                <button class="btn btn-line btn-small" type="button" data-sample="agua">Infografía del agua (JPG)</button>
+              </div>
+            </div>
+
+            <div class="file-card" id="file-card" hidden>
+              <svg class="icon" aria-hidden="true" id="file-card-icon"><use href="#i-file"/></svg>
+              <div>
+                <p class="file-card__name" id="file-card-name"></p>
+                <p class="file-card__meta" id="file-card-meta"></p>
+              </div>
+            </div>
+
+            <div class="code-field" id="code-field" hidden>
+              <label class="field">Código de acceso
+                <input type="password" id="access-code" autocomplete="off" aria-describedby="code-note">
+              </label>
+              <p class="voice__note" id="code-note">Te lo da el equipo. Evita que cualquier persona use los servicios de pago del proyecto.</p>
+            </div>
+
+            <p class="privacy" id="privacy-note">Tu archivo no sale de tu navegador. Esta maqueta solo simula lo que pasaría en Azure.</p>
+          </div>
+
+          <div class="pipeline" aria-labelledby="pl-title">
+            <div class="pipeline__head">
+              <h3 id="pl-title">Recorrido en Azure</h3>
+              <div class="pl-meta">
+                <span class="pl-mode" id="pl-mode" data-mode="sim">Simulación</span>
+                <span class="pl-status" id="pl-status" data-state="idle">Esperando un archivo</span>
+                <span class="pl-clock" aria-hidden="true"><span id="pl-clock">0.0</span> s</span>
+              </div>
+            </div>
+            <ol class="pl-steps" id="pl-steps"></ol>
+            <div class="pl-error" id="pl-error" role="alert" hidden></div>
+            <div class="pl-result" id="pl-result" hidden></div>
+          </div>
+        </div>
+
+        <div class="recent" id="recent" hidden>
+          <div class="recent__head">
+            <h3>Procesados recientemente</h3>
+            <button class="btn btn-line btn-small" type="button" id="btn-recent">Actualizar la lista</button>
+          </div>
+          <p class="voice__note" style="margin-bottom:.8rem">Incluye los archivos subidos desde esta página y los que el personal deja directamente en el contenedor «entrada» de Blob Storage.</p>
+          <ul class="recent__list" id="recent-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CÓMO FUNCIONA ===================== -->
+    <section class="section" id="como-funciona" aria-labelledby="flow-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2 id="flow-title">Cómo funciona por dentro</h2>
+          <p>Seis servicios de Azure, uno detrás de otro. Casi todos se pagan solo por lo que se usa. Elige un paso para ver qué hace.</p>
+        </div>
+
+        <div class="flow" role="tablist" aria-label="Pasos del flujo en Azure" id="flow-tabs"></div>
+        <div class="f-panel" id="flow-panel" role="tabpanel" tabindex="0"></div>
+      </div>
+    </section>
+
+    <!-- ===================== AYUDA ===================== -->
+    <section class="section section--band" id="ayuda" aria-labelledby="help-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2 id="help-title">Ayuda de accesibilidad</h2>
+          <p>Todo el portal se puede usar solo con el teclado o con un lector de pantalla. Tus ajustes de lectura se guardan en este navegador.</p>
+        </div>
+        <div class="help-grid">
+          <div>
+            <h3>Atajos de teclado</h3>
+            <dl class="keys">
+              <dt><kbd>Alt</kbd> + <kbd>L</kbd></dt><dd>Leer en voz alta el trámite que estás viendo</dd>
+              <dt><kbd>Esc</kbd></dt><dd>Detener la lectura</dd>
+              <dt><kbd>Alt</kbd> + <kbd>C</kbd></dt><dd>Activar o quitar el alto contraste</dd>
+              <dt><kbd>Alt</kbd> + <kbd>O</kbd></dt><dd>Activar o quitar el modo oscuro</dd>
+              <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Moverte entre trámites, versiones y pasos</dd>
+              <dt><kbd>Inicio</kbd> <kbd>Fin</kbd></dt><dd>Ir a la primera o a la última pestaña</dd>
+            </dl>
+            <p class="help-note">En Mac, usa <kbd>Option</kbd> en lugar de <kbd>Alt</kbd>.</p>
+          </div>
+          <div class="statement">
+            <h3>Declaración de accesibilidad</h3>
+            <p>Diseñamos esta maqueta para cumplir las pautas WCAG 2.2 en nivel AA: contraste suficiente, uso completo con teclado, foco siempre visible, textos alternativos y botones de al menos 44 por 44 píxeles.</p>
+            <p>Todavía no ha pasado una auditoría externa ni pruebas con personas que usan lector de pantalla todos los días. Si encuentras una barrera, avísale al equipo para corregirla.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== PIE ===================== -->
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <div>
+        <p><strong>AccesiGob</strong></p>
+        <p>Proyecto final de Infraestructura en la Nube, UNAM FES Acatlán.</p>
+        <p>Equipo: Nombre Apellido, Nombre Apellido, Nombre Apellido.</p>
+      </div>
+      <div>
+        <p>Maqueta interactiva. El municipio y los datos son de ejemplo; los servicios de Azure se simulan en tu navegador.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="visually-hidden" id="announcer" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const root = document.documentElement;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+
+    /* ------------------------------------------------------------
+       Preferencias guardadas (solo en este navegador)
+       ------------------------------------------------------------ */
+    const Prefs = {
+      key: 'accesigob:prefs',
+      data: {},
+      load() { try { this.data = JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { this.data = {}; } },
+      set(k, v) { this.data[k] = v; try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* almacenamiento no disponible */ } }
+    };
+    Prefs.load();
+
+    /* ------------------------------------------------------------
+       Avisos
+       ------------------------------------------------------------ */
+    const announcer = $('#announcer');
+    function announce(msg) {
+      announcer.textContent = '';
+      setTimeout(() => { announcer.textContent = msg; }, 80);
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.classList.add('is-on');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('is-on'), 4200);
+    }
+
+    /* ------------------------------------------------------------
+       Contraste, tema y tamaño de letra
+       ------------------------------------------------------------ */
+    function setContrast(on) {
+      on ? root.setAttribute('data-contrast', 'high') : root.removeAttribute('data-contrast');
+      $('#btn-contrast').setAttribute('aria-pressed', String(on));
+      Prefs.set('contrast', on);
+    }
+    function setDark(on, save = true) {
+      root.setAttribute('data-theme', on ? 'dark' : 'light');
+      $('#btn-theme').setAttribute('aria-pressed', String(on));
+      if (save) Prefs.set('theme', on ? 'dark' : 'light');
+    }
+    const SCALE_MIN = 90, SCALE_MAX = 150;
+    let scale = Prefs.data.scale || 100;
+    function setScale(v) {
+      scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, v));
+      root.style.setProperty('--scale', scale / 100);
+      $('#font-size').textContent = scale + '%';
+      $('#btn-font-dec').disabled = scale <= SCALE_MIN;
+      $('#btn-font-inc').disabled = scale >= SCALE_MAX;
+      Prefs.set('scale', scale);
+    }
+
+    $('#btn-contrast').addEventListener('click', () => setContrast(root.getAttribute('data-contrast') !== 'high'));
+    $('#btn-theme').addEventListener('click', () => setDark(root.getAttribute('data-theme') !== 'dark'));
+    $('#btn-font-inc').addEventListener('click', () => setScale(scale + 10));
+    $('#btn-font-dec').addEventListener('click', () => setScale(scale - 10));
+
+    $('#btn-contrast').setAttribute('aria-pressed', String(root.getAttribute('data-contrast') === 'high'));
+    $('#btn-theme').setAttribute('aria-pressed', String(root.getAttribute('data-theme') === 'dark'));
+    setScale(scale);
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
+      if (!Prefs.data.theme) setDark(e.matches, false);
+    });
+
+    /* ------------------------------------------------------------
+       Lectura en voz alta (Web Speech API)
+       Los audios grabados vienen de Azure AI Speech.
+       ------------------------------------------------------------ */
+    const Speech = {
+      supported: 'speechSynthesis' in window,
+      voices: [],
+      utter: null,
+      source: null,     // botón que inició la lectura
+      transcript: null, // elemento con palabras resaltables
+
+      loadVoices() {
+        if (!this.supported) return;
+        const all = speechSynthesis.getVoices();
+        if (!all.length) return;
+        const score = (v) => (/^es[-_]MX/i.test(v.lang) ? 3 : /^es[-_](US|419)/i.test(v.lang) ? 2 : /^es/i.test(v.lang) ? 1 : 0);
+        const es = all.filter((v) => score(v) > 0).sort((a, b) => score(b) - score(a));
+        this.voices = es.length ? es : all;
+        const sel = $('#voice-select');
+        sel.innerHTML = '';
+        this.voices.forEach((v) => {
+          const o = document.createElement('option');
+          o.value = v.name;
+          o.textContent = `${v.name} (${v.lang})`;
+          sel.append(o);
+        });
+        if (Prefs.data.voice && this.voices.some((v) => v.name === Prefs.data.voice)) sel.value = Prefs.data.voice;
+      },
+
+      player: new Audio(),
+
+      speak(text, { transcript = null, source = null, audio = null } = {}) {
+        if (audio && audio.url) { this.playAudio(audio, { transcript, source, fallback: text }); return; }
+        if (!this.supported) {
+          showToast('Tu navegador no puede leer en voz alta. Prueba con Chrome, Edge o Safari.');
+          return;
+        }
+        this.stop();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-MX';
+        u.rate = parseFloat($('#voice-rate').value) || 1;
+        const v = this.voices.find((x) => x.name === $('#voice-select').value);
+        if (v) { u.voice = v; u.lang = v.lang; }
+
+        this.utter = u;
+        this.source = source;
+        this.transcript = transcript;
+
+        u.onstart = () => { if (this.utter === u) setSpeaking(true, source); };
+        u.onboundary = (e) => {
+          if (this.utter !== u || !transcript) return;
+          if (e.name && e.name !== 'word') return;
+          highlightWord(transcript, e.charIndex);
+        };
+        const done = () => {
+          if (this.utter !== u) return;
+          this.utter = null;
+          setSpeaking(false, source);
+          if (transcript) clearHighlight(transcript);
+        };
+        u.onend = done;
+        u.onerror = done;
+
+        // Chrome necesita una pausa breve después de cancel()
+        setTimeout(() => { if (this.utter === u) speechSynthesis.speak(u); }, 70);
+      },
+
+      // Audio grabado con Azure AI Speech; resalta la palabra que se escucha
+      playAudio(audio, { transcript, source, fallback }) {
+        this.stop();
+        const token = {};
+        const p = this.player;
+        this.utter = token;
+        this.source = source;
+        this.transcript = transcript;
+        if (transcript && audio.texto) renderTranscript(transcript, audio.texto);
+        // Sin marcas de la API, se reparte la duración del audio entre las palabras
+        let marcas = audio.marcas || [];
+        const estimar = () => {
+          if (marcas.length || !audio.texto || !isFinite(p.duration) || !p.duration) return;
+          const palabras = [...audio.texto.matchAll(/\S+/g)];
+          const pesos = palabras.map((m) => m[0].length + 1 + (/[.,;:!?]$/.test(m[0]) ? 5 : 0));
+          const total = pesos.reduce((a, b) => a + b, 0);
+          let acumulado = 0;
+          marcas = palabras.map((m, k) => {
+            const t = (acumulado / total) * p.duration;
+            acumulado += pesos[k];
+            return { i: m.index, t };
+          });
+        };
+        let raf = 0, last = -1;
+        const tick = () => {
+          if (this.utter !== token) return;
+          if (!marcas.length) estimar();
+          if (transcript && marcas.length) {
+            const t = p.currentTime;
+            let idx = -1;
+            for (const m of marcas) { if (m.t <= t) idx = m.i; else break; }
+            if (idx !== last) { last = idx; if (idx >= 0) highlightWord(transcript, idx); }
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        const done = () => {
+          if (this.utter !== token) return;
+          this.utter = null;
+          cancelAnimationFrame(raf);
+          setSpeaking(false, source);
+          if (transcript) clearHighlight(transcript);
+        };
+        const fail = () => {
+          if (this.utter !== token) return;
+          done();
+          if (fallback) {
+            showToast('No se pudo cargar el audio grabado. Se usa la voz de tu navegador.');
+            this.speak(fallback, { transcript, source });
+          }
+        };
+        p.onended = done;
+        p.onerror = fail;
+        p.src = audio.url;
+        p.playbackRate = parseFloat($('#voice-rate').value) || 1;
+        p.play().then(() => {
+          if (this.utter !== token) return;
+          setSpeaking(true, source);
+          tick();
+        }).catch(fail);
+      },
+
+      stop() {
+        const prevSource = this.source, prevTranscript = this.transcript;
+        this.utter = null;
+        if (!this.player.paused) this.player.pause();
+        if (this.supported) speechSynthesis.cancel();
+        setSpeaking(false, prevSource);
+        if (prevTranscript) clearHighlight(prevTranscript);
+      },
+
+      get speaking() { return !!this.utter; }
+    };
+
+    /* ------------------------------------------------------------
+       Audios pregrabados (herramientas/generar_audios.py)
+       ------------------------------------------------------------ */
+    const Clips = {
+      data: null,
+      async load() {
+        if (!/^https?:$/.test(location.protocol)) { updateVoiceSource(); return; }
+        try {
+          const r = await fetch('audio/manifest.json', { cache: 'no-cache' });
+          if (r.ok) this.data = await r.json();
+        } catch (e) { /* página abierta como archivo local: se usa la voz del navegador */ }
+        updateVoiceSource();
+      },
+      get(id) {
+        const c = this.data && this.data.clips && this.data.clips[id];
+        return c ? { url: 'audio/' + c.archivo, texto: c.texto, marcas: c.marcas } : null;
+      }
+    };
+    function updateVoiceSource() {
+      const el = $('#voice-source');
+      const c = Clips.get(clipId());
+      el.textContent = c ? `Voz de Azure AI Speech (${Clips.data.voz})` : 'Voz de tu navegador';
+    }
+
+    function setSpeaking(on, source) {
+      $('#btn-stop').hidden = !on;
+      $$('.is-speaking').forEach((el) => el.classList.remove('is-speaking'));
+      if (on && source) source.classList.add('is-speaking');
+      $('#listen-label').textContent = on && source === $('#btn-listen') ? 'Leyendo…' : 'Escuchar esta versión';
+    }
+
+    if (Speech.supported) {
+      Speech.loadVoices();
+      speechSynthesis.addEventListener?.('voiceschanged', () => Speech.loadVoices());
+    } else {
+      $('#voice-select').disabled = true;
+    }
+    $('#voice-select').addEventListener('change', (e) => Prefs.set('voice', e.target.value));
+    $('#voice-rate').addEventListener('change', (e) => Prefs.set('rate', e.target.value));
+    if (Prefs.data.rate) $('#voice-rate').value = Prefs.data.rate;
+    $('#btn-stop').addEventListener('click', () => { Speech.stop(); announce('Lectura detenida.'); });
+    $('#voice-rate').addEventListener('change', (e) => { Speech.player.playbackRate = parseFloat(e.target.value) || 1; });
+
+    // Transcripción con palabras resaltables
+    function renderTranscript(el, text) {
+      el.textContent = '';
+      const frag = document.createDocumentFragment();
+      const re = /\S+/g;
+      let m, last = 0;
+      while ((m = re.exec(text))) {
+        if (m.index > last) frag.append(text.slice(last, m.index));
+        const s = document.createElement('span');
+        s.className = 'w';
+        s.dataset.i = m.index;
+        s.textContent = m[0];
+        frag.append(s);
+        last = m.index + m[0].length;
+      }
+      frag.append(text.slice(last));
+      el.append(frag);
+    }
+    function highlightWord(el, idx) {
+      let target = null;
+      for (const s of el.querySelectorAll('.w')) {
+        if (+s.dataset.i <= idx) target = s; else break;
+      }
+      clearHighlight(el);
+      if (target) target.classList.add('is-now');
+    }
+    function clearHighlight(el) { el.querySelectorAll('.w.is-now').forEach((s) => s.classList.remove('is-now')); }
+
+    /* ------------------------------------------------------------
+       Pestañas accesibles (patrón ARIA con flechas e Inicio/Fin)
+       ------------------------------------------------------------ */
+    function setupTabs(list, onChange, { hover = false } = {}) {
+      const tabs = $$('[role="tab"]', list);
+      function select(tab, focus = true) {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+        });
+        if (focus) tab.focus();
+        onChange(tab, tabs.indexOf(tab));
+      }
+      list.addEventListener('click', (e) => {
+        const t = e.target.closest('[role="tab"]');
+        if (t && list.contains(t) && t.getAttribute('aria-selected') !== 'true') select(t, false);
+      });
+      list.addEventListener('keydown', (e) => {
+        const i = tabs.indexOf(document.activeElement);
+        if (i < 0) return;
+        let n;
+        switch (e.key) {
+          case 'ArrowRight': case 'ArrowDown': n = (i + 1) % tabs.length; break;
+          case 'ArrowLeft': case 'ArrowUp': n = (i - 1 + tabs.length) % tabs.length; break;
+          case 'Home': n = 0; break;
+          case 'End': n = tabs.length - 1; break;
+          default: return;
+        }
+        e.preventDefault();
+        select(tabs[n]);
+      });
+      if (hover && window.matchMedia('(hover: hover)').matches) {
+        tabs.forEach((t) => t.addEventListener('mouseenter', () => {
+          if (t.getAttribute('aria-selected') !== 'true') select(t, false);
+        }));
+      }
+      return { tabs, select };
+    }
+
+    function enter(el) {
+      if (reduceMotion.matches || !el.animate) return;
+      el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    }
+
+    /* ------------------------------------------------------------
+       Datos de los trámites
+       ------------------------------------------------------------ */
+    const scenarios = [
+      {
+        key: 'predial',
+        name: 'Pago de predial 2026',
+        tech: 'Document Intelligence lee el PDF; un modelo de lenguaje lo explica',
+        title: 'Descuento por pagar el predial a tiempo',
+        original: {
+          html: `
+            <p class="file-tag"><span class="file-tag__ext">PDF</span><span class="file-tag__name">GACETA_PREDIAL_2026.pdf</span><span>página escaneada, sin texto seleccionable</span></p>
+            <div class="scan">
+              <p class="scan__head">H. AYUNTAMIENTO, TESORERÍA MUNICIPAL<br>AVISO A LOS CONTRIBUYENTES</p>
+              <p>CON FUNDAMENTO EN LO DISPUESTO POR LOS ARTÍCULOS 115 FRACCIÓN IV DE LA CONSTITUCIÓN POLÍTICA DE LOS ESTADOS UNIDOS MEXICANOS Y 107 DEL CÓDIGO FINANCIERO MUNICIPAL VIGENTE, SE HACE DEL CONOCIMIENTO DE LOS CONTRIBUYENTES SUJETOS AL GRAVAMEN INMOBILIARIO QUE DURANTE EL PRIMER BIMESTRE DEL EJERCICIO FISCAL 2026 SE OTORGARÁ UNA BONIFICACIÓN DEL 8% POR ENTERO ANUAL ANTICIPADO, ADICIONÁNDOSE UN ESTÍMULO SUBSIDIARIO DEL 34% A PENSIONADOS, JUBILADOS Y PERSONAS CON DISCAPACIDAD PREVIA ACREDITACIÓN DOCUMENTAL FEHACIENTE…</p>
+              <span class="stamp" aria-hidden="true">RECIBIDO<br>ENE 2026</span>
+            </div>
+            <p class="sr-says"><strong>Lo que oye quien usa lector de pantalla:</strong> «Gráfico». Nada más, porque la página es una foto.</p>`,
+          speech: 'Así se publica hoy: una página escaneada que un lector de pantalla no puede leer. Si alguien te la lee, dice: con fundamento en los artículos 115 fracción cuarta de la Constitución y 107 del Código Financiero Municipal, durante el primer bimestre del ejercicio fiscal 2026 se otorgará una bonificación del 8 por ciento por entero anual anticipado, adicionándose un estímulo subsidiario del 34 por ciento a pensionados, jubilados y personas con discapacidad.'
+        },
+        extracted: {
+          note: 'Ejemplo de los datos que se obtienen después de que Document Intelligence lee la página.',
+          fields: [
+            ['Quién lo emite', 'Tesorería Municipal'],
+            ['Asunto', 'Descuentos en el impuesto predial 2026'],
+            ['Descuento general', '8% por pagar todo el año en enero o febrero'],
+            ['Descuento adicional', '34% para personas pensionadas, jubiladas o con discapacidad'],
+            ['Requisitos', 'Recibo de predial anterior, identificación oficial y comprobante de pensión o de discapacidad'],
+            ['Fundamento legal', 'Artículo 115, fracción cuarta, de la Constitución, y artículo 107 del Código Financiero Municipal']
+          ]
+        },
+        clear: {
+          html: `
+            <p class="clear__lead">Si pagas el predial de todo 2026 en enero o febrero, te descuentan el 8%.</p>
+            <div class="clear__grid">
+              <div class="clear__box">
+                <h4>Si eres pensionada, jubilada o tienes discapacidad</h4>
+                <p>Te descuentan 34% más.</p>
+              </div>
+              <div class="clear__box clear__box--plain">
+                <h4>Qué llevar</h4>
+                <ul>
+                  <li>Tu recibo de predial del año pasado</li>
+                  <li>Una identificación oficial, como tu INE</li>
+                  <li>Tu comprobante de pensión o de discapacidad, si pides el 34%</li>
+                </ul>
+              </div>
+            </div>
+            <p class="clear__foot"><strong>Dónde pagar:</strong> en las cajas de la Tesorería, de lunes a viernes de 8:00 a 16:00, o en línea sin hacer fila.</p>`,
+          speech: 'Si pagas el predial de todo 2026 en enero o febrero, te descuentan el 8 por ciento. Si eres pensionada, jubilada o tienes discapacidad, te descuentan 34 por ciento más. Lleva tu recibo de predial del año pasado, una identificación oficial y, si pides el descuento extra, tu comprobante de pensión o de discapacidad. Puedes pagar en las cajas de la Tesorería, de lunes a viernes de 8 de la mañana a 4 de la tarde, o en línea.'
+        }
+      },
+      {
+        key: 'vacunacion',
+        name: 'Jornada de vacunación',
+        tech: 'Un modelo de lenguaje describe la imagen',
+        title: 'Vacunación gratuita este fin de semana',
+        original: {
+          html: `
+            <p class="file-tag"><span class="file-tag__ext">JPG</span><span class="file-tag__name">cartel_salud.jpg</span><span>publicado sin texto alternativo</span></p>
+            <div class="poster" aria-hidden="true">
+              <span class="poster__band">Salud municipal</span>
+              <span class="poster__big">¡Vacúnate!</span>
+              <span class="poster__mid">Influenza y neumococo</span>
+              <span class="poster__dates"><span>SÁB 28</span><span>DOM 29</span></span>
+              <span class="poster__small">Explanada del Palacio, 9 a 15 h</span>
+            </div>
+            <p class="sr-says"><strong>Lo que oye quien usa lector de pantalla:</strong> con <code>&lt;img src="cartel_salud.jpg" alt=""&gt;</code>, nada; el cartel se salta por completo.</p>`,
+          speech: 'Así se publica hoy: una foto de un cartel, sin texto alternativo. Un lector de pantalla se la salta, así que quien no ve el cartel no se entera de que hay una jornada de vacunación.'
+        },
+        extracted: {
+          note: 'Ejemplo de lo que se obtiene al leer el texto de la imagen y describirla con el modelo de lenguaje.',
+          fields: [
+            ['Elementos detectados', 'Cartel, logotipo municipal, calendario'],
+            ['Texto en la imagen', '¡Vacúnate! Influenza y neumococo. Sábado 28 y domingo 29. Explanada del Palacio, de 9 a 15 horas'],
+            ['Texto alternativo propuesto', 'Cartel de la jornada municipal de vacunación gratuita contra influenza y neumococo, sábado 28 y domingo 29 de noviembre, de 9 a 15 horas, en la Explanada del Palacio Municipal']
+          ]
+        },
+        clear: {
+          html: `
+            <p class="clear__lead">Este fin de semana hay vacunas gratis contra la influenza y el neumococo.</p>
+            <dl class="facts">
+              <dt>Cuándo</dt><dd>Sábado 28 y domingo 29 de noviembre</dd>
+              <dt>Horario</dt><dd>De 9 de la mañana a 3 de la tarde</dd>
+              <dt>Dónde</dt><dd>Explanada del Palacio Municipal, junto al kiosco</dd>
+              <dt>Si tienes discapacidad o eres persona mayor</dt><dd>Te atienden sin hacer fila. El módulo tiene rampa para silla de ruedas.</dd>
+            </dl>`,
+          speech: 'Este fin de semana hay vacunas gratis contra la influenza y el neumococo. Es el sábado 28 y el domingo 29 de noviembre, de 9 de la mañana a 3 de la tarde, en la Explanada del Palacio Municipal, junto al kiosco. Si tienes discapacidad o eres persona mayor, te atienden sin hacer fila, y el módulo tiene rampa para silla de ruedas.'
+        }
+      },
+      {
+        key: 'acta',
+        name: 'Acta de nacimiento',
+        tech: 'Document Intelligence extrae los datos del formato',
+        title: 'Copia certificada de tu acta de nacimiento',
+        original: {
+          html: `
+            <p class="file-tag"><span class="file-tag__ext">TXT</span><span class="file-tag__name">Reglamento del Registro Civil</span><span>fragmento de requisitos</span></p>
+            <div class="scan">
+              <p>PARA LA EXPEDICIÓN DE COPIA CERTIFICADA DE ACTA REGISTRAL DE NACIMIENTO, EL INTERESADO DEBERÁ EXHIBIR LA CLAVE ÚNICA DE REGISTRO DE POBLACIÓN O, EN SU DEFECTO, LOS DATOS DE ASENTAMIENTO REGISTRAL (OFICIALÍA, LIBRO, ACTA Y AÑO), Y ENTERAR LOS DERECHOS ESTABLECIDOS EN LA LEY DE INGRESOS DEL MUNICIPIO POR CONCEPTO DE CERTIFICACIÓN DE DOCUMENTOS, SALVO LOS CASOS DE EXENCIÓN PREVISTOS EN EL ARTÍCULO 34 DEL PRESENTE REGLAMENTO…</p>
+            </div>
+            <p class="sr-says"><strong>El problema:</strong> sí se puede leer, pero es una sola oración de casi 70 palabras y no dice cuánto cuesta.</p>`,
+          speech: 'Así se publica hoy: para la expedición de copia certificada de acta registral de nacimiento, el interesado deberá exhibir la Clave Única de Registro de Población o, en su defecto, los datos de asentamiento registral, y enterar los derechos establecidos en la Ley de Ingresos del municipio, salvo los casos de exención previstos en el artículo 34.'
+        },
+        extracted: {
+          note: 'Ejemplo de los datos del trámite que se obtienen con Document Intelligence.',
+          fields: [
+            ['Trámite', 'Copia certificada de acta de nacimiento'],
+            ['Datos que piden', 'CURP, o bien oficialía, libro, número de acta y año de registro'],
+            ['Costo', '95 pesos'],
+            ['Quién no paga', 'Personas con discapacidad acreditada y beneficiarias de programas sociales (artículo 34)']
+          ]
+        },
+        clear: {
+          html: `
+            <p class="clear__lead">Puedes sacar una copia certificada de tu acta en 3 pasos. Suele tomar unos 10 minutos.</p>
+            <ol class="steps-clear">
+              <li><span><strong>Ten a la mano tu CURP.</strong> Si no la tienes, sirven los datos de tu registro: oficialía, libro, número de acta y año. Vienen en cualquier copia anterior de tu acta.</span></li>
+              <li><span><strong>Ve a la ventanilla accesible del Registro Civil</strong>, o pídela en el quiosco digital con asistencia por voz.</span></li>
+              <li><span><strong>Paga 95 pesos.</strong> Es gratis si tienes credencial de discapacidad o recibes un programa social.</span></li>
+            </ol>`,
+          speech: 'Puedes sacar una copia certificada de tu acta en 3 pasos, y suele tomar unos 10 minutos. Paso 1: ten a la mano tu CURP; si no la tienes, sirven los datos de tu registro, que vienen en cualquier copia anterior de tu acta. Paso 2: ve a la ventanilla accesible del Registro Civil, o pídela en el quiosco digital con asistencia por voz. Paso 3: paga 95 pesos. Es gratis si tienes credencial de discapacidad o recibes un programa social.'
+        }
+      }
+    ];
+
+    const VIEW_NAMES = { original: 'Original', extracted: 'Lo que lee la IA', clear: 'Versión clara', compare: 'Comparar' };
+    const state = { s: 0, v: 'clear' };
+
+    const escapeHTML = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function speechFor(sc, view) {
+      if (view === 'extracted') {
+        return 'Esto es lo que extrajo la inteligencia artificial. ' +
+          sc.extracted.fields.map(([k, v]) => `${k}: ${v.replace(/\.$/, '')}.`).join(' ');
+      }
+      if (view === 'compare') return sc.clear.speech;
+      return sc[view].speech;
+    }
+
+    function viewHTML(sc, view) {
+      if (view === 'extracted') {
+        const rows = sc.extracted.fields.map(([k, v], i) =>
+          `<div class="ai-row" style="--i:${i}"><dt>${escapeHTML(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join('');
+        return `<p class="ai-note">${escapeHTML(sc.extracted.note)}</p>
+          <div class="ai-sheet"><span class="ai-scan" aria-hidden="true"></span><dl class="ai-fields">${rows}</dl></div>`;
+      }
+      if (view === 'compare') {
+        return `<div class="cmp">
+          <div class="cmp__stage" id="cmp-stage">
+            <div class="cmp__layer cmp__after"><span class="cmp__chip">Después</span>${sc.clear.html}</div>
+            <div class="cmp__layer cmp__before"><span class="cmp__chip">Antes</span>${sc.original.html}</div>
+            <span class="cmp__handle" aria-hidden="true"></span>
+          </div>
+          <label class="cmp__control" for="cmp-range">Mueve el control para comparar el original con la versión clara
+            <input type="range" id="cmp-range" min="0" max="100" step="1" value="50">
+          </label>
+        </div>`;
+      }
+      return sc[view].html;
+    }
+
+    const viewPanel = $('#panel-vista');
+    const transcriptEl = $('#transcript');
+
+    function renderScenario({ animate = true } = {}) {
+      const sc = scenarios[state.s];
+      $('#sc-tech').textContent = sc.tech;
+      $('#sc-title').textContent = sc.title;
+      viewPanel.innerHTML = viewHTML(sc, state.v);
+      viewPanel.setAttribute('aria-labelledby', 'vt-' + state.v);
+      renderTranscript(transcriptEl, speechFor(sc, state.v));
+      updateVoiceSource();
+      if (state.v === 'compare') initCompare();
+      if (animate) enter(viewPanel);
+    }
+
+    function initCompare() {
+      const stage = $('#cmp-stage');
+      const range = $('#cmp-range');
+      const set = (p) => {
+        p = Math.max(0, Math.min(100, Math.round(p)));
+        stage.style.setProperty('--pos', p + '%');
+        range.value = p;
+        range.setAttribute('aria-valuetext', `${p}% del original a la vista, ${100 - p}% de la versión clara`);
+      };
+      range.addEventListener('input', () => set(+range.value));
+      let dragging = false;
+      const move = (e) => {
+        const r = stage.getBoundingClientRect();
+        set(((e.clientX - r.left) / r.width) * 100);
+      };
+      stage.addEventListener('pointerdown', (e) => { dragging = true; stage.setPointerCapture(e.pointerId); move(e); });
+      stage.addEventListener('pointermove', (e) => { if (dragging) move(e); });
+      ['pointerup', 'pointercancel'].forEach((t) => stage.addEventListener(t, () => { dragging = false; }));
+
+      // Pequeño recorrido inicial para mostrar que el control se mueve
+      if (reduceMotion.matches) { set(50); return; }
+      const frames = [50, 70, 30, 50];
+      let k = 0;
+      set(frames[0]);
+      const step = () => {
+        k++;
+        if (k >= frames.length || dragging) return;
+        stage.style.transition = 'none';
+        const from = frames[k - 1], to = frames[k], t0 = performance.now();
+        const tick = (t) => {
+          if (dragging) return;
+          const q = Math.min(1, (t - t0) / 420);
+          const ease = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+          set(from + (to - from) * ease);
+          if (q < 1) requestAnimationFrame(tick); else setTimeout(step, 120);
+        };
+        requestAnimationFrame(tick);
+      };
+      setTimeout(step, 450);
+    }
+
+    setupTabs($('#scenario-tabs'), (tab, i) => {
+      Speech.stop();
+      state.s = i;
+      $('#panel-tramite').setAttribute('aria-labelledby', tab.id);
+      renderScenario();
+    });
+    setupTabs($('#view-tabs'), (tab) => {
+      Speech.stop();
+      state.v = tab.dataset.view;
+      renderScenario();
+    });
+
+    function clipId(view = state.v) {
+      return `${scenarios[state.s].key}-${view === 'compare' ? 'clear' : view}`;
+    }
+    function readCurrent() {
+      Speech.speak(speechFor(scenarios[state.s], state.v), { transcript: transcriptEl, source: $('#btn-listen'), audio: Clips.get(clipId()) });
+    }
+    $('#btn-listen').addEventListener('click', () => (Speech.speaking && Speech.source === $('#btn-listen')) ? Speech.stop() : readCurrent());
+
+    $('#btn-read-page').addEventListener('click', () => {
+      const sc = scenarios[state.s];
+      const clip = Clips.get(clipId());
+      if (clip) { Speech.speak(speechFor(sc, state.v), { source: $('#btn-read-page'), transcript: transcriptEl, audio: clip }); return; }
+      const intro = `AccesiGob, trámites del municipio en claro y en voz alta. Estás viendo: ${sc.name}, ${VIEW_NAMES[state.v].toLowerCase()}. `;
+      Speech.speak(intro + speechFor(sc, state.v), { source: $('#btn-read-page') });
+    });
+
+    const TEXTO_BIENVENIDA = 'Bienvenida a AccesiGob. Aquí los trámites del municipio se explican en palabras sencillas y se pueden escuchar. Más abajo puedes probar tres trámites de ejemplo, o subir un documento para ver cómo se vuelve accesible.';
+    const TEXTO_DEMO = 'Si pagas tu predial de todo el año en enero o febrero, te descuentan 8 por ciento.';
+    $('#btn-welcome').addEventListener('click', (e) => {
+      Speech.speak(TEXTO_BIENVENIDA, { source: e.currentTarget, audio: Clips.get('bienvenida') });
+    });
+    $('#btn-demo-listen').addEventListener('click', (e) => {
+      Speech.speak(TEXTO_DEMO, { source: e.currentTarget, audio: Clips.get('demo') });
+    });
+
+    // Textos que narra la página; herramientas/exportar_textos.py los guarda en textos.json
+    window.AccesiGob = {
+      textos() {
+        const t = { bienvenida: TEXTO_BIENVENIDA, demo: TEXTO_DEMO };
+        scenarios.forEach((sc) => ['original', 'extracted', 'clear'].forEach((v) => { t[`${sc.key}-${v}`] = speechFor(sc, v); }));
+        return t;
+      }
+    };
+
+    /* ------------------------------------------------------------
+       Recorrido en Azure: real si hay servicio, simulado si no
+       ------------------------------------------------------------ */
+    const STEPS = [
+      { name: 'Blob Storage', what: 'Guarda el archivo original', ms: 600 },
+      { name: 'App Service', what: 'Recibe el archivo y coordina el proceso', ms: 550 },
+      { name: 'Document Intelligence', what: 'Lee el texto del PDF o de la imagen', ms: 1500 },
+      { name: 'API de Gemini', what: 'Reescribe en lenguaje claro y describe imágenes', ms: 1300 },
+      { name: 'Azure AI Speech', what: 'Genera el audio en español de México', ms: 950 },
+      { name: 'Table Storage', what: 'Guarda el resultado y las métricas', ms: 650 }
+    ];
+    const stepsEl = $('#pl-steps');
+
+    function renderSteps() {
+      stepsEl.innerHTML = STEPS.map((s) => `
+        <li class="step" data-state="pending">
+          <span class="step__dot" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+          <div><p class="step__name">${s.name}</p><p class="step__what">${s.what}</p></div>
+          <span class="step__meta">Pendiente</span>
+        </li>`).join('');
+      stepsEl.style.setProperty('--progress', 0);
+    }
+    function setStep(li, st, ms) {
+      li.dataset.state = st;
+      li.querySelector('.step__meta').textContent =
+        st === 'running' ? 'Procesando…'
+        : st === 'done' ? (ms == null ? 'Listo' : `Listo, ${(ms / 1000).toFixed(1)} s`)
+        : st === 'error' ? 'No se completó'
+        : 'Pendiente';
+    }
+    function setStatus(text, st) {
+      const el = $('#pl-status');
+      el.textContent = text;
+      el.dataset.state = st;
+    }
+
+    const formatSize = (b) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+    const isImage = (f) => /^image\//.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
+
+    const SAMPLES = {
+      becas: { name: 'Convocatoria_Becas_Municipales_2026.pdf', size: 2_480_000, type: 'application/pdf', sample: 'becas', archivo: 'convocatoria_becas_2026.pdf' },
+      agua: { name: 'Infografia_Descuento_Agua_Noviembre.jpg', size: 640_000, type: 'image/jpeg', sample: 'agua', archivo: 'infografia_agua_noviembre.jpg' }
+    };
+
+    function summaryFor(f) {
+      if (f.sample === 'becas') return 'Document Intelligence leyó las 3 páginas de la convocatoria de becas. El modelo de lenguaje resumió los 4 requisitos en lenguaje claro y Azure AI Speech generó un audio de un minuto y cuarenta segundos.';
+      if (f.sample === 'agua') return 'Document Intelligence leyó la infografía: hay 50% de descuento si pagas el agua de todo el año durante noviembre. El modelo de lenguaje escribió su texto alternativo y se generó un audio listo para escuchar.';
+      return isImage(f)
+        ? `En el servicio real, Document Intelligence leería «${f.name}», el modelo de lenguaje escribiría su texto alternativo y se generaría su audio. En esta maqueta tu imagen no sale de tu navegador.`
+        : `En el servicio real, Document Intelligence leería «${f.name}», el modelo de lenguaje lo explicaría en lenguaje claro y Azure AI Speech lo narraría. En esta maqueta tu archivo no sale de tu navegador.`;
+    }
+
+    const Api = { real: false, requiereCodigo: false };
+    const STEP_KEYS = ['storage', 'run', 'lectura', 'ia', 'voz', 'guardado'];
+    // Tiempos aproximados para avanzar la vista mientras responde el servicio
+    const ESTIMADOS = [500, 200, 4000, 8000, 2500, 800];
+
+    let runId = 0;
+
+    function startRun(file) {
+      const id = ++runId;
+      Speech.stop();
+      $('#file-card').hidden = false;
+      $('#file-card-name').textContent = file.name;
+      $('#file-card-meta').textContent = `${isImage(file) ? 'Imagen' : 'Documento PDF'}, ${formatSize(file.size)}`;
+      $('#file-card-icon use').setAttribute('href', isImage(file) ? '#i-image' : '#i-file');
+      renderSteps();
+      $('#pl-result').hidden = true;
+      $('#pl-error').hidden = true;
+      setStatus('Procesando', 'running');
+      announce(`Procesando ${file.name}. Toma unos segundos.`);
+      const run = { id, t0: performance.now(), running: true };
+      const clock = () => {
+        if (!run.running || id !== runId) return;
+        $('#pl-clock').textContent = ((performance.now() - run.t0) / 1000).toFixed(1);
+        requestAnimationFrame(clock);
+      };
+      requestAnimationFrame(clock);
+      run.finish = () => {
+        run.running = false;
+        $('#pl-clock').textContent = ((performance.now() - run.t0) / 1000).toFixed(1);
+      };
+      return run;
+    }
+
+    function showResult(html, bind) {
+      const box = $('#pl-result');
+      box.innerHTML = html;
+      box.hidden = false;
+      if (bind) bind(box);
+      enter(box);
+    }
+
+    const BARS = '<span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+
+    async function runSimulated(file) {
+      const run = startRun(file);
+      for (let i = 0; i < STEPS.length; i++) {
+        if (run.id !== runId) return;
+        const li = stepsEl.children[i];
+        setStep(li, 'running');
+        const ms = STEPS[i].ms * (reduceMotion.matches ? .5 : .75 + Math.random() * .5);
+        await wait(ms);
+        if (run.id !== runId) return;
+        setStep(li, 'done', ms);
+        stepsEl.style.setProperty('--progress', (i + 1) / STEPS.length);
+      }
+      run.finish();
+      setStatus('Listo para publicar', 'done');
+      const summary = summaryFor(file);
+      showResult(`
+        <p class="pl-result__title">Listo para publicar</p>
+        <p>${escapeHTML(summary)}</p>
+        <button class="btn btn-voice btn-small" type="button" id="btn-pl-listen">${BARS}Escuchar el resumen</button>`,
+        (box) => $('#btn-pl-listen', box).addEventListener('click', (e) => Speech.speak(summary, { source: e.currentTarget })));
+      announce('Proceso terminado. El resumen está debajo de los pasos.');
+    }
+
+    async function runReal(file) {
+      const run = startRun(file);
+      let current = 0;
+      // La vista avanza con tiempos aproximados; al responder el servicio se ponen los tiempos reales
+      (async () => {
+        for (let i = 0; i < STEPS.length; i++) {
+          if (run.id !== runId || !run.running) return;
+          current = i;
+          if (i > 0) setStep(stepsEl.children[i - 1], 'done');
+          setStep(stepsEl.children[i], 'running');
+          stepsEl.style.setProperty('--progress', i / STEPS.length);
+          if (i === STEPS.length - 1) return;
+          await wait(ESTIMADOS[i]);
+        }
+      })();
+
+      const datos = new FormData();
+      datos.append('archivo', file, file.name);
+      const headers = {};
+      if (Api.requiereCodigo) headers['X-Codigo-Acceso'] = $('#access-code').value.trim();
+
+      let respuesta, cuerpo;
+      try {
+        respuesta = await fetch('api/procesar', { method: 'POST', body: datos, headers });
+        cuerpo = await respuesta.json().catch(() => ({}));
+      } catch (e) {
+        respuesta = null;
+        cuerpo = { error: 'No hay conexión con el servicio. Revisa tu internet e intenta de nuevo.' };
+      }
+      if (run.id !== runId) return;
+      run.finish();
+
+      if (!respuesta || !respuesta.ok) {
+        const falla = cuerpo.paso ? STEP_KEYS.indexOf(cuerpo.paso) : current;
+        [...stepsEl.children].forEach((li, i) => setStep(li, i < falla ? 'done' : i === falla ? 'error' : 'pending'));
+        stepsEl.style.setProperty('--progress', Math.max(0, falla) / STEPS.length);
+        setStatus('No se pudo procesar', 'idle');
+        const msg = cuerpo.error || 'El servicio no respondió. Intenta de nuevo en unos minutos.';
+        $('#pl-error').textContent = msg;
+        $('#pl-error').hidden = false;
+        if (respuesta && respuesta.status === 401) $('#access-code').focus();
+        return;
+      }
+
+      const t = cuerpo.tiempos_ms || {};
+      [...stepsEl.children].forEach((li, i) => setStep(li, 'done', t[STEP_KEYS[i]]));
+      stepsEl.style.setProperty('--progress', 1);
+      setStatus('Borrador listo', 'done');
+      if (t.total) $('#pl-clock').textContent = (t.total / 1000).toFixed(1);
+      renderRealResult(cuerpo);
+      announce('Proceso terminado. El resultado está debajo de los pasos.');
+      loadRecent();
+    }
+
+    function renderRealResult(d) {
+      const leg = d.legibilidad || {};
+      const datos = (d.datos || []).map((x) => `<dt>${escapeHTML(x.etiqueta)}</dt><dd>${escapeHTML(x.texto)}</dd>`).join('');
+      const pasos = (d.pasos || []).length
+        ? `<h4>Pasos</h4><ol class="steps-clear">${d.pasos.map((p) => `<li><span>${escapeHTML(p)}</span></li>`).join('')}</ol>` : '';
+      const alt = d.texto_alternativo ? `<h4>Texto alternativo propuesto</h4><p>${escapeHTML(d.texto_alternativo)}</p>` : '';
+      const dudas = (d.dudas || []).length
+        ? `<h4>Lo que el documento no aclara</h4><ul>${d.dudas.map((x) => `<li>${escapeHTML(x)}</li>`).join('')}</ul>` : '';
+      const legHtml = leg.antes != null
+        ? `<p class="pl-leg">Legibilidad, índice Fernández Huerta: <strong>${leg.antes}</strong> (${escapeHTML(leg.nivel_antes)}) antes, <strong>${leg.despues}</strong> (${escapeHTML(leg.nivel_despues)}) después.</p>`
+        : `<p class="pl-leg">Legibilidad de la versión clara, índice Fernández Huerta: <strong>${leg.despues}</strong> (${escapeHTML(leg.nivel_despues || '')}).</p>`;
+      showResult(`
+        <p class="pl-result__title">Borrador listo: ${escapeHTML(d.titulo || d.nombre)}</p>
+        <p class="pl-draft">Falta que una persona del municipio lo revise antes de publicarlo.</p>
+        <p class="clear__lead">${escapeHTML(d.frase_principal || '')}</p>
+        ${datos ? `<dl class="facts">${datos}</dl>` : ''}
+        ${pasos}${alt}${dudas}${legHtml}
+        <button class="btn btn-voice btn-small" type="button" id="btn-pl-listen">${BARS}Escuchar el resumen</button>
+        <p class="pl-transcript" id="pl-transcript"></p>`,
+        (box) => {
+          const tr = $('#pl-transcript', box);
+          renderTranscript(tr, d.audio.texto);
+          $('#btn-pl-listen', box).addEventListener('click', (e) =>
+            Speech.speak(d.audio.texto, { source: e.currentTarget, transcript: tr, audio: d.audio }));
+        });
+    }
+
+    async function loadRecent() {
+      const ul = $('#recent-list');
+      try {
+        const r = await fetch('api/documentos', { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const docs = await r.json();
+        if (!docs.length) { ul.innerHTML = '<li class="recent__item">Todavía no hay documentos. Sube el primero.</li>'; return; }
+        ul.innerHTML = docs.map((d, i) => `
+          <li class="recent__item">
+            <div>
+              <p class="recent__title">${escapeHTML(d.titulo || d.nombre)}</p>
+              <p class="recent__meta">${escapeHTML(d.nombre)}. ${d.origen === 'contenedor' ? 'Llegó directo al contenedor' : 'Subido desde la página'}. Legibilidad ${d.legibilidad && d.legibilidad.despues != null ? d.legibilidad.despues : 'sin dato'}.</p>
+            </div>
+            <button class="btn btn-line btn-small" type="button" data-recent="${i}" aria-label="Escuchar ${escapeHTML(d.titulo || d.nombre)}">Escuchar</button>
+          </li>`).join('');
+        $$('[data-recent]', ul).forEach((b) => b.addEventListener('click', (e) => {
+          const d = docs[+b.dataset.recent];
+          Speech.speak(d.audio.texto, { source: e.currentTarget, audio: d.audio });
+        }));
+      } catch (e) {
+        ul.innerHTML = '<li class="recent__item">No pudimos cargar la lista. Usa «Actualizar la lista» para intentarlo de nuevo.</li>';
+      }
+    }
+    $('#btn-recent').addEventListener('click', loadRecent);
+
+    async function detectApi() {
+      if (!/^https?:$/.test(location.protocol)) return;
+      try {
+        const r = await fetch('api/salud', { cache: 'no-store' });
+        if (!r.ok) return;
+        const salud = await r.json();
+        if (!salud.ok) return;
+        Api.real = true;
+        Api.requiereCodigo = !!salud.requiere_codigo;
+        if (salud.base) STEPS[STEPS.length - 1].name = salud.base;
+      } catch (e) { return; }
+      const modo = $('#pl-mode');
+      modo.textContent = 'Conectado a Azure';
+      modo.dataset.mode = 'real';
+      $('#privacy-note').textContent = 'Tu archivo se envía a Azure y se procesa de verdad. No subas documentos con datos personales reales.';
+      $('#code-field').hidden = !Api.requiereCodigo;
+      $('#recent').hidden = false;
+      loadRecent();
+    }
+
+    function runPipeline(file) {
+      return Api.real ? runReal(file) : runSimulated(file);
+    }
+
+    function acceptFile(file) {
+      if (!file) return;
+      const okType = /^(application\/pdf|image\/(jpeg|png))$/.test(file.type) || /\.(pdf|jpe?g|png)$/i.test(file.name);
+      if (!okType) { showToast('Ese tipo de archivo no se puede procesar. Sube un PDF, JPG o PNG.'); return; }
+      if (file.size > 25 * 1024 * 1024) { showToast('El archivo pesa más de 25 MB. Sube uno más ligero.'); return; }
+      runPipeline(file);
+    }
+
+    const dropzone = $('#dropzone');
+    const fileInput = $('#file-input');
+    fileInput.addEventListener('change', () => { acceptFile(fileInput.files[0]); fileInput.value = ''; });
+    ['dragenter', 'dragover'].forEach((t) => dropzone.addEventListener(t, (e) => { e.preventDefault(); dropzone.classList.add('is-over'); }));
+    ['dragleave', 'dragend'].forEach((t) => dropzone.addEventListener(t, () => dropzone.classList.remove('is-over')));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-over');
+      acceptFile(e.dataTransfer.files[0]);
+    });
+    // Evita que el navegador abra el archivo si se suelta fuera de la zona
+    ['dragover', 'drop'].forEach((t) => window.addEventListener(t, (e) => { if (!dropzone.contains(e.target)) e.preventDefault(); }));
+
+    $$('[data-sample]').forEach((b) => b.addEventListener('click', async () => {
+      const muestra = SAMPLES[b.dataset.sample];
+      if (!Api.real) { runSimulated(muestra); return; }
+      try {
+        const r = await fetch('ejemplos/' + muestra.archivo);
+        if (!r.ok) throw new Error(r.status);
+        const blob = await r.blob();
+        runReal(new File([blob], muestra.archivo, { type: muestra.type }));
+      } catch (e) {
+        showToast('No se encontró el archivo de ejemplo en el servicio.');
+      }
+    }));
+    renderSteps();
+
+    /* ------------------------------------------------------------
+       Cómo funciona: diagrama interactivo
+       ------------------------------------------------------------ */
+    const FLOW = [
+      { name: 'Blob Storage', role: 'Recibe',
+        does: 'Guarda los PDF e imágenes que sube el municipio en el contenedor «entrada», y los audios generados en «salida».',
+        why: 'Es barato y duradero, y avisa a Event Grid en cuanto llega un archivo nuevo.',
+        idle: 'Solo se paga por lo que está guardado.' },
+      { name: 'App Service y Event Grid', role: 'Organiza',
+        does: 'Event Grid detecta el archivo nuevo y avisa a la aplicación en App Service, que coordina el resto de los pasos.',
+        why: 'Publica la aplicación sin administrar servidores, y Event Grid conecta los servicios sin revisar a cada rato si hay archivos.',
+        idle: 'El plan gratuito de App Service no cobra; Event Grid cobra por evento.' },
+      { name: 'Document Intelligence', role: 'Lee',
+        does: 'Saca el texto de los PDF escaneados y de las imágenes, respetando el orden de lectura.',
+        why: 'Está entrenado para documentos y formularios, no solo para texto suelto.',
+        idle: 'Se paga por página procesada.' },
+      { name: 'API de Gemini', role: 'Explica',
+        does: 'Un modelo de lenguaje reescribe el texto en lenguaje claro y describe las imágenes para su texto alternativo. Una persona del municipio lo revisa antes de publicar.',
+        why: 'Azure for Students no permite usar Azure OpenAI, así que usamos la API de Gemini, que tiene nivel gratuito y la misma interfaz de OpenAI. En una suscripción de pago se cambia a Azure OpenAI sin tocar el código.',
+        idle: 'Gratis dentro de sus límites diarios de uso.' },
+      { name: 'Azure AI Speech', role: 'Narra',
+        does: 'Convierte cada trámite y cada descripción en audio con una voz neuronal de español de México.',
+        why: 'Las voces neuronales se entienden mejor que las voces básicas del sistema.',
+        idle: 'Tiene una cuota gratuita mensual; después se paga por carácter.' },
+      { name: 'Table Storage', role: 'Guarda y mide',
+        does: 'Guarda cada trámite ya convertido y sus métricas, como la legibilidad antes y después y el tiempo de cada paso. El texto completo extraído se guarda aparte en Blob Storage.',
+        why: 'Es una base NoSQL dentro de la misma cuenta de almacenamiento: no necesita otro servicio y responde rápido. Cosmos DB, la opción más completa, no tenía cupo disponible para cuentas de estudiante.',
+        idle: 'Solo se paga por lo guardado y por las operaciones; en este proyecto son centavos.' }
+    ];
+    const flowTabs = $('#flow-tabs');
+    const flowPanel = $('#flow-panel');
+    flowTabs.innerHTML = FLOW.map((f, i) => `
+      <button class="f-node" role="tab" type="button" id="fn-${i}" aria-controls="flow-panel" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">
+        <span class="f-node__n" aria-hidden="true">${i + 1}</span>
+        <span class="f-node__name">${f.name}</span>
+        <span class="f-node__role">${f.role}</span>
+      </button>`).join('');
+    function renderFlow(i, animate = true) {
+      const f = FLOW[i];
+      flowPanel.setAttribute('aria-labelledby', 'fn-' + i);
+      flowPanel.innerHTML = `
+        <div><h3>Paso ${i + 1}: ${f.name}</h3><p>${f.does}</p></div>
+        <dl>
+          <div><dt>Por qué este servicio</dt><dd>${f.why}</dd></div>
+          <div><dt>Cuánto cuesta cuando no se usa</dt><dd>${f.idle}</dd></div>
+        </dl>`;
+      if (animate) enter(flowPanel);
+    }
+    setupTabs(flowTabs, (tab, i) => renderFlow(i), { hover: true });
+    renderFlow(0, false);
+
+    /* ------------------------------------------------------------
+       Braille del encabezado
+       ------------------------------------------------------------ */
+    const BRAILLE = {
+      a: '1', b: '12', c: '14', d: '145', e: '15', f: '124', g: '1245', h: '125', i: '24', j: '245',
+      k: '13', l: '123', m: '134', n: '1345', o: '135', p: '1234', q: '12345', r: '1235', s: '234', t: '2345',
+      u: '136', v: '1236', w: '2456', x: '1346', y: '13456', z: '1356',
+      'á': '12356', 'é': '2346', 'í': '34', 'ó': '346', 'ú': '23456', 'ñ': '12456', 'ü': '1256',
+      ',': '2', '.': '3'
+    };
+    (function renderBraille() {
+      const box = $('#braille');
+      const cells = $('.braille__cells', box);
+      let c = 0;
+      const html = [];
+      for (const ch of box.dataset.text.toLowerCase()) {
+        if (ch === ' ') { html.push('<span class="b-space"></span>'); continue; }
+        const dots = BRAILLE[ch] || '';
+        let cell = '<span class="b-cell">';
+        for (let d = 1; d <= 6; d++) {
+          cell += dots.includes(String(d)) ? `<span class="b-dot on" style="--c:${c}"></span>` : '<span class="b-dot"></span>';
+        }
+        html.push(cell + '</span>');
+        c++;
+      }
+      cells.innerHTML = html.join('');
+      if (!reduceMotion.matches) box.classList.add('is-animating');
+    })();
+
+    /* ------------------------------------------------------------
+       Aparición al hacer scroll y cifras que cuentan
+       ------------------------------------------------------------ */
+    const fmt = new Intl.NumberFormat('es-MX');
+    function countUp(el) {
+      const target = +el.dataset.count;
+      if (reduceMotion.matches) { el.textContent = fmt.format(target); return; }
+      const t0 = performance.now(), dur = 1100;
+      const tick = (t) => {
+        const q = Math.min(1, (t - t0) / dur);
+        el.textContent = fmt.format(Math.round(target * (1 - Math.pow(1 - q, 3))));
+        if (q < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    if ('IntersectionObserver' in window && !reduceMotion.matches) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          if (e.target.id === 'impact') $$('[data-count]', e.target).forEach(countUp);
+          else e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        });
+      }, { rootMargin: '0px 0px -8% 0px' });
+      $$('.reveal').forEach((el) => io.observe(el));
+      io.observe($('#impact'));
+    } else {
+      $$('.reveal').forEach((el) => el.classList.add('is-in'));
+    }
+
+    /* ------------------------------------------------------------
+       Atajos de teclado
+       ------------------------------------------------------------ */
+    const voiceMenu = $('#voice-menu');
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (voiceMenu.open) { voiceMenu.open = false; voiceMenu.querySelector('summary').focus(); return; }
+        if (Speech.speaking) { Speech.stop(); announce('Lectura detenida.'); }
+        return;
+      }
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.code === 'KeyL') { e.preventDefault(); readCurrent(); }
+      else if (e.code === 'KeyC') { e.preventDefault(); $('#btn-contrast').click(); announce(root.getAttribute('data-contrast') === 'high' ? 'Alto contraste activado.' : 'Alto contraste desactivado.'); }
+      else if (e.code === 'KeyO') { e.preventDefault(); $('#btn-theme').click(); announce(root.getAttribute('data-theme') === 'dark' ? 'Modo oscuro activado.' : 'Modo claro activado.'); }
+    });
+    document.addEventListener('click', (e) => {
+      if (voiceMenu.open && !voiceMenu.contains(e.target)) voiceMenu.open = false;
+    });
+
+    renderScenario({ animate: false });
+    Clips.load();
+    detectApi();
+  })();
+  </script>
+</body>
+</html>
