@@ -1,86 +1,81 @@
-# AccesiGob en Azure
+[README.md](https://github.com/user-attachments/files/35537365/README.md)
+# AccesiGob
 
-Portal municipal que convierte PDF escaneados, carteles en imagen y textos jurídicos en
-**lenguaje claro y audio** para personas con discapacidad visual. Cuando la página se
-sirve desde App Service, subir un archivo ejecuta el flujo real en Azure.
+Proyecto final de Infraestructura en la Nube (UNAM FES Acatlán).
+
+Muchos avisos de los municipios se publican como PDF escaneados o como fotos de carteles, y un lector de pantalla no los puede leer. AccesiGob recibe esos documentos, saca el texto, lo reescribe en lenguaje claro y genera un audio, para que una persona con discapacidad visual pueda enterarse del trámite sin pedirle ayuda a nadie.
+
+**Demo:** https://accesigob-ffb2c4.azurewebsites.net
+Para subir documentos, el código de acceso es `123`. Si la página tarda en abrir, es porque el plan gratuito de Azure la "duerme" cuando nadie la usa; espera unos 30 segundos.
+
+## Cómo funciona
+
+Cuando alguien sube un PDF o una imagen:
+
+1. El archivo se guarda en **Blob Storage**.
+2. **Document Intelligence** lee el texto, aunque el PDF sea una página escaneada.
+3. Un modelo de lenguaje (la **API de Gemini**) lo reescribe en lenguaje claro: una frase principal, los datos importantes, los pasos y lo que el documento no aclara. Si es una imagen, también escribe su texto alternativo.
+4. **Azure AI Speech** genera el audio con una voz de español de México.
+5. El resultado y algunas métricas (por ejemplo, la legibilidad antes y después) se guardan en **Table Storage**.
+
+Todo esto corre en una aplicación de Python (Flask) publicada en **App Service**. Además, si alguien del municipio deja un archivo directo en el almacenamiento, **Event Grid** avisa a la aplicación y se procesa solo.
+
+El resultado se marca como borrador: la idea es que una persona del municipio lo revise antes de publicarlo.
+
+## Accesibilidad
+
+Estas son las cosas que cuidamos en la página:
+
+- Alto contraste (amarillo sobre negro), modo oscuro y letra de hasta 150%. La página recuerda lo que elegiste.
+- Lectura en voz alta, y mientras suena se resalta la palabra que se está escuchando.
+- Se puede usar completa con el teclado. Hay atajos: Alt + L para escuchar, Esc para detener y Alt + C para el contraste.
+- Revisamos el contraste de los colores: el texto llega a 7:1. Los colores que indican algo siempre van acompañados de una palabra, para que se entiendan con daltonismo.
+- Usamos la tipografía Atkinson Hyperlegible, que hizo el Braille Institute para personas con baja visión.
+
+No es una página auditada; la diseñamos siguiendo las pautas WCAG 2.2 AA, pero falta probarla con personas que usan lector de pantalla todos los días.
+
+## Qué hay en el repositorio
 
 ```
-                     ┌──────────── App Service: aplicación «accesigob» ────────────┐
- Página ─ POST ────► │ /api/procesar                                                │
-                     │   Blob Storage           guarda el original («entrada»)     │
- Personal deja un    │   Document Intelligence  lee el texto del PDF o la imagen   │
- archivo en          │   API de Gemini          lenguaje claro y texto alternativo  │
- «entrada» ─► Event  │   Azure AI Speech        MP3 con voz de español de México    │
- Grid ─► /eventos ─► │   Table Storage          resultado (por revisar) y métricas  │
-                     └──────────────────────────────────────────────────────────────┘
+servicio/       la aplicación (Flask) y la página
+  static/       index.html, archivos de ejemplo y audios
+herramientas/   scripts para generar los audios y los ejemplos
+infra/          scripts para crear todo en Azure y para borrarlo
 ```
 
-## Desplegar (desde Azure Cloud Shell, Bash)
+## Cómo desplegarlo
 
-1. Sube `accesigob-azure.zip` con **Administrar archivos → Cargar**.
-2. Corre:
-   ```bash
-   unzip -o accesigob-azure.zip && cd accesigob-azure
-   chmod +x infra/*.sh
-   export CODIGO_ACCESO="elige-una-clave"
-   export GEMINI_API_KEY="..."            # clave gratuita de https://aistudio.google.com/apikey
-   ./infra/desplegar.sh
-   ```
-   Tarda de 15 a 25 minutos la primera vez. Al final muestra la URL de la página.
-
-Si Cloud Shell se desconecta, vuelve a entrar, repite el `cd`, los dos `export` y el script:
-continúa donde se quedó. **Pon siempre los `export` antes de correrlo**, o la página dejará
-de pedir el código de acceso y el script no encontrará la clave de Gemini.
-
-| Variable opcional | Predeterminado | Para qué |
-|---|---|---|
-| `REGION` | `canadacentral` | Debe ser una de las regiones que permite tu suscripción |
-| `PLAN_SKU` | `F1` (gratis) | Usa `B1` si el plan gratuito se queda sin cuota diaria |
-| `GEMINI_MODELOS` | `gemini-3.8-flash gemini-3.7-flash gemini-3.6-flash gemini-2.5-flash` | Se usa el primero que responda |
-| `SPEECH_VOZ` | `es-MX-DaliaNeural` | Otra opción: `es-MX-JorgeNeural` |
-
-## Probar
-
-- **Página:** abre la URL, escribe tu código de acceso y usa «Convocatoria de becas (PDF)».
-- **Por eventos:** el script imprime al final el comando para dejar un archivo en el
-  contenedor «entrada». Aparece en «Procesados recientemente».
-- **Métricas:** en el portal, abre la cuenta de almacenamiento → **Explorador de
-  almacenamiento** → **Tablas** → `metricas`. Cada fila trae la legibilidad antes y
-  después, las palabras y el tiempo total.
-
-## Costos
-
-Con el uso de una demostración el gasto es de centavos, y sale de tus créditos de
-Azure for Students: App Service F1 no cobra, Table Storage cuesta centavos, Speech
-tiene una cuota gratuita mensual y Document Intelligence cobra por página. La API de Gemini
-es gratuita dentro de sus límites diarios.
-
-## Al terminar
+Lo hicimos desde Azure Cloud Shell (Bash), con una cuenta de Azure for Students:
 
 ```bash
-./infra/limpiar.sh
+cd accesigob-azure
+chmod +x infra/*.sh
+export CODIGO_ACCESO="tu-clave"
+export GEMINI_API_KEY="tu-clave-de-gemini"   # se saca gratis en https://aistudio.google.com/apikey
+./infra/desplegar.sh
 ```
 
-## Límites conocidos (para decirlos en la presentación)
+El script crea todos los servicios y al final imprime la dirección de la página. Si se corta, se puede volver a correr y sigue donde se quedó. Para borrar todo: `./infra/limpiar.sh`.
 
-- **Modelo de lenguaje:** Azure for Students no permite desplegar modelos de Azure OpenAI,
-  así que se usa la API de Gemini con su interfaz compatible con OpenAI. Su nivel gratuito
-  tiene límites por minuto y por día, y Google puede usar lo que se le envía para mejorar sus
-  productos: no subas datos personales. En una suscripción de pago, sin clave de Gemini, el
-  script usa Azure OpenAI y el código no cambia.
-- **Base de datos:** se usa Azure Table Storage porque Cosmos DB no tenía cupo para
-  cuentas de estudiante en las regiones permitidas. Con `export USAR_COSMOS=1` el script
-  intenta Cosmos DB y el código lo usa sin cambios.
-- **Revisión humana:** cada resultado se guarda como «pendiente de revisión», pero aún no
-  hay pantalla para que el personal lo corrija y apruebe.
-- **Claves:** las claves de los servicios están en la configuración de App Service. En
-  producción irían en Key Vault, con identidades administradas.
-- **Acceso:** el código de acceso es una protección mínima para la demostración.
-- **Resaltado de palabras:** con la API REST de Speech, la página estima en qué palabra va
-  el audio según su duración; es aproximado.
-- **Plan gratuito:** F1 da 60 minutos de CPU al día y la aplicación se duerme sin uso; la
-  primera petición después de un rato tarda más.
-- **Datos personales:** no subas documentos reales con datos personales. Los originales se
-  borran solos a los 30 días.
+## Problemas que tuvimos
 
-Proyecto final de Infraestructura en la Nube, UNAM FES Acatlán.
+Ninguno fue de código, sino de lo que permite una cuenta de estudiante. Los dejamos aquí por si a alguien le sirve:
+
+- **Azure OpenAI no está disponible en Azure for Students.** Probamos GitHub Models, pero ya estaba retirado, así que terminamos usando la API de Gemini. El código también puede usar Azure OpenAI en una suscripción de pago.
+- **Las claves nuevas de Gemini** (las que empiezan con `AQ.`) no funcionaban en la ruta compatible con OpenAI. Tuvimos que usar la API propia de Gemini.
+- **Cosmos DB no tenía cupo** en las regiones que nos deja usar la suscripción. Lo cambiamos por Table Storage.
+- **App Service tenía cupo cero en Canadá Central**, así que la aplicación quedó en Brasil Sur y el resto de los servicios en Canadá Central.
+- **Azure for Students no deja construir contenedores** en la nube, por eso usamos App Service en lugar de Container Apps.
+- **El plan gratuito de App Service** tiene 60 minutos de CPU al día y tarda en arrancar.
+
+## Pendientes
+
+- Una pantalla para que el personal del municipio revise y apruebe los textos.
+- Probar la página con usuarios reales de lector de pantalla.
+- Guardar las claves en Key Vault en lugar de la configuración de App Service.
+
+El municipio, los trámites y los documentos de ejemplo son inventados. No subas documentos con datos personales.
+
+## Equipo
+
+Sam, Vale y Mau.
